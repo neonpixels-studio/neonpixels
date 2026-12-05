@@ -51,7 +51,7 @@ jobs:
       contents: read
     with:
       package-manager: npm
-      scripts-version: 0.3.0
+      scripts-version: 0.9.0
 
   # All-dependencies gate, kept local because the shared gate's
   # all-dependencies mode (`include-dev`) needs a @neon-pixels/scripts release
