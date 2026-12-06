@@ -37,7 +37,7 @@ jobs:
     # anything new. The schedule above exists for npm advisories, which
     # only the audit jobs check, so skip gitleaks on those triggers.
     if: github.event_name == 'push' || github.event_name == 'pull_request'
-    uses: neonpixels-studio/packages/.github/workflows/gitleaks.yml@46c6ad81803f8b753940ca121214a3e8c7897401 # 2026-11-25 main
+    uses: neonpixels-studio/packages/.github/workflows/gitleaks.yml@815daec8c6f0706b32dd4f56506ab0f12ec510ed # 2026-11-25 main
     permissions:
       contents: read
 
@@ -46,12 +46,12 @@ jobs:
   # production dependency, so the all-dependencies gate in `audit` below is the
   # one that covers the build tooling.
   dependency-audit:
-    uses: neonpixels-studio/packages/.github/workflows/dependency-audit.yml@46c6ad81803f8b753940ca121214a3e8c7897401 # 2026-11-25 main
+    uses: neonpixels-studio/packages/.github/workflows/dependency-audit.yml@815daec8c6f0706b32dd4f56506ab0f12ec510ed # 2026-11-25 main
     permissions:
       contents: read
     with:
       package-manager: npm
-      scripts-version: 0.3.0
+      scripts-version: 0.9.0
 
   # All-dependencies gate, kept local because the shared gate's
   # all-dependencies mode (`include-dev`) needs a @neon-pixels/scripts release
@@ -73,7 +73,7 @@ jobs:
         run: echo "version=$(cat .nvmrc)" >> $GITHUB_OUTPUT
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.nvmrc.outputs.version }}
           cache: npm

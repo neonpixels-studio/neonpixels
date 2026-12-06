@@ -9,9 +9,25 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # Listed first so minor and patch bumps, vite and vitepress included, land
-      # in one weekly PR. Dependabot assigns an update to the first group that
-      # matches it.
+      # Listed first on purpose: Dependabot assigns a dependency to the first
+      # group that matches it, so the shared packages must be claimed before
+      # `minor-and-patch` can swallow their minor and patch bumps.
+      neon-pixels:
+        patterns:
+          - "@neon-pixels/*"
+      # Dependabot assigns a dependency to the first group that matches it. The
+      # `repo-groups` section sits after the shared-packages group and before
+      # `minor-and-patch` on purpose: a group of your own that takes every
+      # update type (for example `eslint` with `typescript-eslint`, so a major
+      # bump moves them together) claims its packages before `minor-and-patch` can
+      # split them. A version-update group placed after `minor-and-patch` only
+      # receives major bumps. Add `applies-to: security-updates` twins here for security PRs.
+      # Do not list packages `vite-vitepress` already owns (vite, vitest,
+      # `@tailwindcss/vite`, ...): a group here would take them from it.
+      # np-sync:begin repo-groups
+      # np-sync:end repo-groups
+      # Kept ahead of `vite-vitepress` so minor and patch bumps, vite and
+      # vitepress included, land in one weekly PR.
       minor-and-patch:
         update-types:
           - minor
@@ -26,6 +42,7 @@ updates:
           - "@tailwindcss/vite"
           - "@vitejs/plugin-vue"
           - vitest
+          - "@vitest/*"
       # A group's patterns only apply to scheduled updates unless
       # `applies-to: security-updates` is set, so security bumps need their own.
       vite-vitepress-security:
@@ -36,6 +53,10 @@ updates:
           - "@tailwindcss/vite"
           - "@vitejs/plugin-vue"
           - vitest
+          - "@vitest/*"
+    # Your own `ignore:` list (with its key) goes in this section.
+    # np-sync:begin repo-ignores
+    # np-sync:end repo-ignores
   - package-ecosystem: github-actions
     directory: "/"
     assignees:

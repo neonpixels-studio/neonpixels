@@ -206,19 +206,22 @@ describe("dependabot.yml vite/vitepress grouping", () => {
   });
 
   it("lists minor-and-patch before vite-vitepress, since dependabot assigns a dependency to the first group it matches", () => {
-    // minor-and-patch goes first so vite/vitepress minor and patch bumps
-    // keep landing in the general weekly PR, unchanged from before this
-    // fix. Only majors — which minor-and-patch's update-types filter
+    // minor-and-patch goes right after the synced shared-packages group so
+    // vite/vitepress minor and patch bumps keep landing in the general weekly
+    // PR. Only majors — which minor-and-patch's update-types filter
     // excludes — fall through to vite-vitepress. Asserted as an absolute
     // position, not merely "before vite-vitepress": a future group inserted
     // above minor-and-patch that also matches vite/vitepress would silently
-    // change this behavior otherwise.
+    // change this behavior otherwise. The shared-packages group only claims
+    // @neon-pixels/*, so it cannot match vite or vitepress.
     const npmEntry = readNpmUpdateEntry();
     const groupNames = Object.keys(npmEntry.groups ?? {});
 
     expect(groupNames).toContain("vite-vitepress");
     expect(groupNames).toContain("minor-and-patch");
-    expect(groupNames[0]).toBe("minor-and-patch");
+    expect(groupNames[0]).toBe("neon-pixels");
+    expect(npmEntry.groups["neon-pixels"].patterns).toEqual(["@neon-pixels/*"]);
+    expect(groupNames[1]).toBe("minor-and-patch");
     expect(groupNames.indexOf("minor-and-patch")).toBeLessThan(
       groupNames.indexOf("vite-vitepress"),
     );

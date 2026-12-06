@@ -64,7 +64,7 @@ jobs:
         run: echo "version=$(cat .nvmrc)" >> $GITHUB_OUTPUT
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.nvmrc.outputs.version }}
           cache: npm
@@ -148,7 +148,7 @@ jobs:
         run: echo "version=$(cat .nvmrc)" >> $GITHUB_OUTPUT
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.nvmrc.outputs.version }}
           cache: npm
@@ -198,7 +198,7 @@ jobs:
       ${{ !cancelled() && needs.ci.result == 'success' &&
       (needs.changes.result == 'failure' || needs.changes.result == 'cancelled' ||
       (needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true')) }}
-    uses: neonpixels-studio/packages/.github/workflows/lighthouse.yml@46c6ad81803f8b753940ca121214a3e8c7897401 # 2026-11-25 main
+    uses: neonpixels-studio/packages/.github/workflows/lighthouse.yml@815daec8c6f0706b32dd4f56506ab0f12ec510ed # 2026-11-25 main
     permissions:
       contents: read
       issues: write
@@ -206,4 +206,4 @@ jobs:
       package-manager: npm
       build-script: build
       config-path: ./.lighthouserc.json
-      scripts-version: 0.3.0
+      scripts-version: 0.9.0
