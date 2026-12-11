@@ -101,13 +101,13 @@ jobs:
         run: npm run check:overrides
 
   # A separate job (rather than a failure step tacked onto `audit`) for two
-  # reasons: (1) `audit` runs `npm ci`/`npm audit` over the full dependency
+  # reasons: (1) `audit` runs `npm ci` over the full dependency
   # tree, including install lifecycle scripts, with GITHUB_TOKEN visible to
   # every process in the job — granting that job `issues: write` would hand
   # issue-create to any malicious postinstall, on the one workflow whose job
   # is to catch malicious dependencies; and (2) a job-level `if: failure()`
-  # against `needs` fires on ANY failure in either audit job (checkout, npm
-  # ci, a registry blip, or the audit gate itself), not just the gate step,
+  # against `needs` fires on ANY failure in any audit job (checkout, npm
+  # ci, a registry blip, or an audit gate), not just the gate step,
   # so a scheduled run can't fail silently no matter which step breaks (see
   # issue #109). It needs the local `audit` job and both shared
   # `dependency-audit` calls, so any one failing opens the issue. Scoped to the `schedule` trigger only — a push/pull_request
@@ -143,7 +143,7 @@ jobs:
   # scripts), so `issues: write` stays out of that job and lives only here,
   # scoped to the schedule trigger. Runs on success where notify-audit-failure
   # runs on failure. It closes the issue only when every audit job passed:
-  # `needs` on both would already skip this job on a failed audit, but the
+  # `needs` on every audit job would already skip this job on a failed audit, but the
   # explicit `success()` mirrors notify-audit-failure's explicit `failure()`.
   close-resolved-audit-failure:
     needs: [audit, dependency-audit, dependency-audit-all]

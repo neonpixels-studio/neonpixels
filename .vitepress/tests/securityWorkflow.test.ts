@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 // No YAML parser is a project dependency (see netlify.test.ts, which parses
@@ -106,6 +106,13 @@ function readStep(jobBlock: string, name: string) {
 describe("audit job", () => {
   it("no longer runs the local npm audit gate", () => {
     expect(WORKFLOW).not.toMatch(/npm run audit\b/);
+    const packageJson = JSON.parse(
+      readFileSync(resolve(process.cwd(), "package.json"), "utf8"),
+    );
+    expect(packageJson.scripts.audit).toBeUndefined();
+    expect(existsSync(resolve(process.cwd(), ".github/scripts/audit.sh"))).toBe(
+      false,
+    );
   });
 
   // The audit job runs `npm ci`/`npm audit` over the full dependency tree,
@@ -188,9 +195,10 @@ describe("dependency-audit-all job", () => {
       sha: job.match(/dependency-audit\.yml@([0-9a-f]{40})/)?.[1],
       version: job.match(/scripts-version:\s*(\S+)/)?.[1],
     });
-    expect(pinOf(readJob("dependency-audit-all"))).toEqual(
-      pinOf(readJob("dependency-audit")),
-    );
+    const allPin = pinOf(readJob("dependency-audit-all"));
+    expect(allPin.sha).toBeDefined();
+    expect(allPin.version).toBeDefined();
+    expect(allPin).toEqual(pinOf(readJob("dependency-audit")));
   });
 });
 
