@@ -38,7 +38,6 @@ The site is a single custom-themed page. The theme lives in `.vitepress/theme`:
 | `npm run lint`             | Check formatting (Prettier) and lint (ESLint)                                        |
 | `npm run lint:fix`         | Auto-fix formatting and lint issues                                                  |
 | `npm run e2e`              | Real-browser (Playwright, Chromium) smoke test against the built `dist`              |
-| `npm run audit`            | Audit all dependencies (dev included) with the local allowlisted gate                |
 | `npm run check:overrides`  | Fail if a package.json override forces a consumer onto an incompatible version       |
 
 ## Testing
@@ -144,9 +143,10 @@ CI scripts, reusable workflows and synced files come from
   repo; Dependabot moves that SHA, but `scripts-version` is bumped by hand.
 - Secret scan: the `gitleaks` job in `security.yml` calls the reusable `gitleaks.yml`.
 - Dependency audit: `security.yml` runs the reusable `dependency-audit.yml` for
-  production dependencies, plus the local `npm run audit` gate over all dependencies
-  (almost everything here is a dev dependency). Either failing opens the scheduled
-  audit-failure issue. `npm run check:overrides` is specific to this repo.
+  production dependencies, plus a second call with `include-dev: true` over all
+  dependencies (almost everything here is a dev dependency). Accepted advisories live
+  in `audit-allowlist.json`. Any audit job failing opens the scheduled audit-failure
+  issue. `npm run check:overrides` is specific to this repo.
 - Lighthouse: the `lighthouse` job in `ci.yml` calls the reusable `lighthouse.yml` with
   `.lighthouserc.json`. It builds the site itself, one extra build per audited run.
 - CI runs `np-check-action-pinning` (every action pinned to a full SHA with a version

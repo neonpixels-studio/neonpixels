@@ -40,8 +40,9 @@ const installedScriptsVersion = (
 )[SCRIPTS_PACKAGE];
 
 describe("shared reusable workflows", () => {
-  it("calls gitleaks, dependency-audit, lighthouse, and production-deploy", () => {
+  it("calls gitleaks, dependency-audit (production and all dependencies), lighthouse, and production-deploy", () => {
     expect(references.map((entry) => entry.workflow).sort()).toEqual([
+      "dependency-audit.yml",
       "dependency-audit.yml",
       "gitleaks.yml",
       "lighthouse.yml",

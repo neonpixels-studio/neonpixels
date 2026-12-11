@@ -104,12 +104,8 @@ function readStep(jobBlock: string, name: string) {
 }
 
 describe("audit job", () => {
-  it("keeps the local all-dependencies gate", () => {
-    const step = readStep(
-      readJob("audit"),
-      "Audit gate (fail on high or critical advisories)",
-    );
-    expect(step).toMatch(/run:\s*npm run audit\s*$/m);
+  it("no longer runs the local npm audit gate", () => {
+    expect(WORKFLOW).not.toMatch(/npm run audit\b/);
   });
 
   // The audit job runs `npm ci`/`npm audit` over the full dependency tree,
@@ -176,6 +172,28 @@ describe("dependency-audit job", () => {
   });
 });
 
+describe("dependency-audit-all job", () => {
+  it("calls the reusable audit at a full SHA with include-dev and read-only contents", () => {
+    const job = readJob("dependency-audit-all");
+    expect(job).toMatch(
+      /^\s+uses: neonpixels-studio\/packages\/\.github\/workflows\/dependency-audit\.yml@[0-9a-f]{40} # \S/m,
+    );
+    expect(job).toMatch(/^\s+package-manager: npm\s*$/m);
+    expect(job).toMatch(/^\s+include-dev: true\s*$/m);
+    expect(findJobPermissions(job)).toMatch(/^\s*contents:\s*read\s*$/m);
+  });
+
+  it("pins the same workflow SHA and scripts-version as the production call", () => {
+    const pinOf = (job: string) => ({
+      sha: job.match(/dependency-audit\.yml@([0-9a-f]{40})/)?.[1],
+      version: job.match(/scripts-version:\s*(\S+)/)?.[1],
+    });
+    expect(pinOf(readJob("dependency-audit-all"))).toEqual(
+      pinOf(readJob("dependency-audit")),
+    );
+  });
+});
+
 describe("notify-audit-failure job", () => {
   let notifyJob = "";
 
@@ -187,8 +205,10 @@ describe("notify-audit-failure job", () => {
     expect(findJob("notify-audit-failure")).not.toBeUndefined();
   });
 
-  it("depends on both audit jobs, so either failing opens the issue", () => {
-    expect(notifyJob).toMatch(/^\s*needs:\s*\[audit, dependency-audit\]\s*$/m);
+  it("depends on every audit job, so any one failing opens the issue", () => {
+    expect(notifyJob).toMatch(
+      /^\s*needs:\s*\[audit, dependency-audit, dependency-audit-all\]\s*$/m,
+    );
   });
 
   // The audit job also runs on push/pull_request, where a failure already
@@ -256,8 +276,10 @@ describe("close-resolved-audit-failure job", () => {
     expect(findJob("close-resolved-audit-failure")).not.toBeUndefined();
   });
 
-  it("depends on both audit jobs, so it closes only when both pass", () => {
-    expect(closeJob).toMatch(/^\s*needs:\s*\[audit, dependency-audit\]\s*$/m);
+  it("depends on every audit job, so it closes only when all pass", () => {
+    expect(closeJob).toMatch(
+      /^\s*needs:\s*\[audit, dependency-audit, dependency-audit-all\]\s*$/m,
+    );
   });
 
   // The audit job also runs on push/pull_request, where there's no
