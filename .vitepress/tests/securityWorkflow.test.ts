@@ -115,7 +115,7 @@ describe("audit job", () => {
     );
   });
 
-  // The audit job runs `npm ci`/`npm audit` over the full dependency tree,
+  // The audit job runs `npm ci` over the full dependency tree,
   // including install lifecycle scripts, with GITHUB_TOKEN visible to every
   // process in the job. It must stay on the workflow-level `contents: read`
   // default rather than being handed `issues: write` — see the

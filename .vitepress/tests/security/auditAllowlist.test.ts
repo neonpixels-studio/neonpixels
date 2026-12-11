@@ -20,6 +20,11 @@ const lockfile: { packages: Record<string, { dev?: boolean }> } = JSON.parse(
   readFileSync(resolve(ROOT, "package-lock.json"), "utf8"),
 );
 
+const installedCopiesOf = (packageName: string) =>
+  Object.entries(lockfile.packages).filter(([path]) =>
+    path.endsWith(`node_modules/${packageName}`),
+  );
+
 describe("audit-allowlist.json", () => {
   it("has entries in the shape the shared audit gate reads", () => {
     expect(allowlist.length).toBeGreaterThan(0);
@@ -34,7 +39,9 @@ describe("audit-allowlist.json", () => {
       expect(entry.package.length).toBeGreaterThan(0);
       expect(entry.reason.length).toBeGreaterThan(0);
       expect(entry.expires).toMatch(ISO_DATE);
-      expect(Number.isNaN(Date.parse(entry.expires))).toBe(false);
+      expect(
+        new Date(`${entry.expires}T00:00:00Z`).toISOString().slice(0, 10),
+      ).toBe(entry.expires);
     }
   });
 
@@ -43,13 +50,16 @@ describe("audit-allowlist.json", () => {
   // installed copy of an allowlisted package must be a dev dependency.
   it("allowlists only packages whose every installed copy is a dev dependency", () => {
     for (const entry of allowlist) {
-      const copies = Object.entries(lockfile.packages).filter(([path]) =>
-        path.endsWith(`node_modules/${entry.package}`),
-      );
-      expect(copies.length, entry.package).toBeGreaterThan(0);
-      for (const [path, details] of copies) {
-        expect(details.dev, path).toBe(true);
-      }
+      expect(
+        installedCopiesOf(entry.package).length,
+        entry.package,
+      ).toBeGreaterThan(0);
+    }
+    const copies = allowlist.flatMap((entry) =>
+      installedCopiesOf(entry.package),
+    );
+    for (const [path, details] of copies) {
+      expect(details.dev, path).toBe(true);
     }
   });
 });
