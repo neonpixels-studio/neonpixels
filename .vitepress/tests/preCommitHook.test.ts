@@ -58,7 +58,7 @@ describe("husky pre-commit hook", () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(
-      "stub gitleaks git --staged --redact --config .gitleaks.toml",
+      "stub gitleaks git --staged --redact --verbose --config .gitleaks.toml",
     );
     expect(result.stderr).not.toContain("SKIPPED");
   });
@@ -70,7 +70,7 @@ describe("husky pre-commit hook", () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain(
-      "stub gitleaks git --staged --redact --config .gitleaks.toml",
+      "stub gitleaks git --staged --redact --verbose --config .gitleaks.toml",
     );
   });
 });

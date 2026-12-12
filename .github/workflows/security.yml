@@ -51,7 +51,7 @@ jobs:
       contents: read
     with:
       package-manager: npm
-      scripts-version: 0.9.0
+      scripts-version: 0.12.0
 
   # Shared all-dependencies gate (`include-dev`). This is a static site with one
   # production dependency, so almost all real supply-chain exposure lives in
@@ -64,7 +64,7 @@ jobs:
       contents: read
     with:
       package-manager: npm
-      scripts-version: 0.9.0
+      scripts-version: 0.12.0
       include-dev: true
 
   # Repo-specific override check. The audit gates themselves are the shared
