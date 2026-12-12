@@ -206,4 +206,4 @@ jobs:
       package-manager: npm
       build-script: build
       config-path: ./.lighthouserc.json
-      scripts-version: 0.9.0
+      scripts-version: 0.12.0

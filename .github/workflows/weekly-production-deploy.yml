@@ -80,7 +80,7 @@ jobs:
       actions: read
       issues: write
     with:
-      scripts-version: 0.9.0
+      scripts-version: 0.12.0
     secrets:
       NETLIFY_BUILD_HOOK_URL: ${{ secrets.NETLIFY_BUILD_HOOK_URL }}
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
