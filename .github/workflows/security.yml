@@ -37,7 +37,7 @@ jobs:
     # anything new. The schedule above exists for npm advisories, which
     # only the audit jobs check, so skip gitleaks on those triggers.
     if: github.event_name == 'push' || github.event_name == 'pull_request'
-    uses: neonpixels-studio/packages/.github/workflows/gitleaks.yml@815daec8c6f0706b32dd4f56506ab0f12ec510ed # 2026-11-25 main
+    uses: neonpixels-studio/packages/.github/workflows/gitleaks.yml@2dccbb05891144b32fd3711ca8b93750ff9b5e6d # 2026-11-25 main
     permissions:
       contents: read
 
@@ -46,7 +46,7 @@ jobs:
   # production dependency, so the all-dependencies gate in `audit` below is the
   # one that covers the build tooling.
   dependency-audit:
-    uses: neonpixels-studio/packages/.github/workflows/dependency-audit.yml@815daec8c6f0706b32dd4f56506ab0f12ec510ed # 2026-11-25 main
+    uses: neonpixels-studio/packages/.github/workflows/dependency-audit.yml@2dccbb05891144b32fd3711ca8b93750ff9b5e6d # 2026-11-25 main
     permissions:
       contents: read
     with:
@@ -59,7 +59,7 @@ jobs:
   # repo root. That file also serves the production-only call above, which
   # reports the picomatch entry as stale: expected, see the shared README.
   dependency-audit-all:
-    uses: neonpixels-studio/packages/.github/workflows/dependency-audit.yml@815daec8c6f0706b32dd4f56506ab0f12ec510ed # 2026-11-25 main
+    uses: neonpixels-studio/packages/.github/workflows/dependency-audit.yml@2dccbb05891144b32fd3711ca8b93750ff9b5e6d # 2026-11-25 main
     permissions:
       contents: read
     with:
