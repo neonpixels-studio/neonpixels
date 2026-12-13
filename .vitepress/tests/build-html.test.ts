@@ -28,7 +28,7 @@ import { build } from "vitepress";
 
 import config from "../config";
 import { SMOKE_BUILD_REUSE_DIR_ENV } from "./utils/buildReuse";
-import { SENTRY_SECURITY_REPORT_URL } from "../csp/sitePolicy";
+import { securityReportEndpoint } from "../csp/sitePolicy";
 import {
   readEnforcedCsp,
   readGlobalHeaders,
@@ -1021,9 +1021,11 @@ describe("generated enforced CSP header", () => {
   it("reports violations to the Sentry security endpoint", () => {
     const policy = readEnforcedCsp(generatedHeaders);
     const endpoint = directiveSources(policy, "report-uri")?.[0] ?? "";
-    expect(
-      endpoint.startsWith(`${SENTRY_SECURITY_REPORT_URL}&sentry_environment=`),
-    ).toBe(true);
+    expect([
+      securityReportEndpoint("production"),
+      securityReportEndpoint("preview"),
+      securityReportEndpoint("development"),
+    ]).toContain(endpoint);
     expect(generatedHeaders).toMatch(
       /^ {2}Reporting-Endpoints: csp-endpoint="/m,
     );

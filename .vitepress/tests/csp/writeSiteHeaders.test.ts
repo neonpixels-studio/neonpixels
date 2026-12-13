@@ -11,10 +11,7 @@ import {
 } from "../../csp/writeSiteHeaders";
 import { readGlobalHeaders } from "../../../e2e/support/enforcedCsp";
 import { SENTRY_DSN, SENTRY_INGEST_ORIGIN } from "../../sentry-dsn";
-import {
-  SENTRY_SECURITY_REPORT_URL,
-  securityReportEndpoint,
-} from "../../csp/sitePolicy";
+import { securityReportEndpoint } from "../../csp/sitePolicy";
 
 const PAGE_WITH_INLINE_SCRIPT_AND_STYLE =
   "<!doctype html><html><head><style>body{margin:0}</style></head><body><script>window.ready = true;</script></body></html>";
@@ -82,7 +79,7 @@ describe("writeSiteHeaders", () => {
     "reports %s violations to Sentry tagged with that environment",
     async (environment) => {
       const { headersFile } = await build({ environment });
-      const endpoint = `${SENTRY_SECURITY_REPORT_URL}&sentry_environment=${environment}`;
+      const endpoint = securityReportEndpoint(environment);
       expect(headersFile).toContain(`report-uri ${endpoint}`);
       expect(headersFile).toContain(`csp-endpoint="${endpoint}"`);
     },
@@ -218,15 +215,24 @@ describe("writeSiteHeaders extra header lines", () => {
 });
 
 describe("securityReportEndpoint", () => {
-  it("appends the Sentry environment to the one endpoint constant", () => {
-    expect(securityReportEndpoint("preview")).toBe(
-      `${SENTRY_SECURITY_REPORT_URL}&sentry_environment=preview`,
+  // Pinned so a change to the helper or the DSN that moves the production
+  // endpoint fails here; the key is public (it is in the DSN and the served headers).
+  const dsn = new URL(SENTRY_DSN);
+
+  it("keeps the endpoint production reports have always gone to", () => {
+    expect(securityReportEndpoint("production")).toBe(
+      `https://${dsn.host}/api${dsn.pathname}/security/?sentry_key=${dsn.username}&sentry_environment=production`,
+    );
+  });
+
+  it("tags the Sentry environment", () => {
+    expect(securityReportEndpoint("preview")).toMatch(
+      /&sentry_environment=preview$/,
     );
   });
 
   it("points at the same Sentry project as the browser DSN, over https", () => {
-    const url = new URL(SENTRY_SECURITY_REPORT_URL);
-    const dsn = new URL(SENTRY_DSN);
+    const url = new URL(securityReportEndpoint("production"));
     expect(url.protocol).toBe("https:");
     expect(url.origin).toBe(SENTRY_INGEST_ORIGIN);
     expect(url.pathname).toBe(`/api${dsn.pathname}/security/`);

@@ -240,10 +240,10 @@ hashes come from the real build output, so they cannot drift.
   by the build, so each header is set in exactly one place. The `noindex` header for
   deploy previews and branch deploys is appended to the generated `/*` policy block.
 - **Reports:** violations go to this site's Sentry project through its security
-  endpoint (`SENTRY_SECURITY_REPORT_URL` in
+  endpoint (`securityReportEndpoint` in
   [`.vitepress/csp/sitePolicy.ts`](.vitepress/csp/sitePolicy.ts)), tagged
   `sentry_environment=production` on a production build and `preview` on a deploy
-  preview or branch deploy. The URL holds the public DSN key; no environment variable
+  preview or branch deploy. The URL is derived from the public DSN in `.vitepress/sentry-dsn.ts`; no environment variable
   or secret is involved.
 - **Deploy previews:** Netlify can inject its own preview script into preview pages, which
   no hash covers; a violation report tagged `sentry_environment=preview` for that script is

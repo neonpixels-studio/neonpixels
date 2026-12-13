@@ -5,7 +5,7 @@ import { projectStyleClass } from "../generatedStyles";
 import type { Consent } from "@neon-pixels/consent";
 import {
   createSiteConsent,
-  getConsentStorage,
+  consentStorage,
 } from "../analytics/analyticsConsent";
 import { trackGoogleAnalyticsEvent } from "../analytics/loadGoogleAnalytics";
 
@@ -61,13 +61,12 @@ const tldClass = computed(() => {
 });
 
 // Resolved once on mount (same pattern as ConsentBanner.vue's own
-// `consent`), not read fresh inside trackOutboundClick — getConsentStorage()
-// probes localStorage with a set/remove round-trip, and this CTA can be
+// `consent`), not read fresh inside trackOutboundClick, since this CTA can be
 // clicked far more often than the banner's Accept/Decline buttons ever are.
 let consent: Consent;
 
 onMounted(() => {
-  consent = createSiteConsent(getConsentStorage());
+  consent = createSiteConsent(consentStorage);
 });
 
 // Gated the same way page tracking already is (ConsentBanner.vue): only ever
