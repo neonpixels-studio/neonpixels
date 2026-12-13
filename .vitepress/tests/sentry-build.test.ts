@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   UPLOAD_SKIPPED_MESSAGE,
   buildSentryVitePlugins,
+  createUploadErrorHandler,
   shouldUploadSourceMaps,
   sourceMapModeFor,
 } from "../sentry-build";
@@ -71,5 +72,43 @@ describe("buildSentryVitePlugins", () => {
       expect(apply({}, { command: "build", isSsrBuild: true })).toBe(false);
       expect(apply({}, { command: "serve", isSsrBuild: false })).toBe(false);
     }
+  });
+});
+
+describe("createUploadErrorHandler", () => {
+  it("rethrows the upload error so the build fails", () => {
+    const handler = createUploadErrorHandler("not-a-real-token");
+    expect(() => handler(new Error("Failed to create release"))).toThrow(
+      "Sentry source map upload failed: Failed to create release",
+    );
+  });
+
+  it("never lets the token reach the thrown message", () => {
+    const handler = createUploadErrorHandler("not-a-real-token");
+    const failure = new Error(
+      "401 for Bearer not-a-real-token (not-a-real-token)",
+    );
+    expect(() => handler(failure)).toThrow(
+      /Bearer \[redacted\] \(\[redacted\]\)/,
+    );
+    expect(() => handler(failure)).not.toThrow(/not-a-real-token/);
+  });
+});
+
+describe("buildSentryVitePlugins error handling", () => {
+  it("hands the plugin an errorHandler that rethrows", async () => {
+    vi.resetModules();
+    const sentryVitePlugin = vi.fn(() => []);
+    vi.doMock("@sentry/vite-plugin", () => ({ sentryVitePlugin }));
+    const { buildSentryVitePlugins: buildWithMock } =
+      await import("../sentry-build");
+    buildWithMock(UPLOAD_ENVIRONMENT);
+    const [options] = sentryVitePlugin.mock.calls[0] as unknown as [
+      { errorHandler: (error: Error) => void },
+    ];
+    expect(() => options.errorHandler(new Error("boom"))).toThrow(
+      "Sentry source map upload failed: boom",
+    );
+    vi.doUnmock("@sentry/vite-plugin");
   });
 });
