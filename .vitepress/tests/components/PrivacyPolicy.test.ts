@@ -109,25 +109,28 @@ describe("PrivacyPolicy", () => {
   });
 
   describe("contact form disclosure", () => {
-    // Fields a visitor types into: named controls, minus hidden inputs
-    // (form-name) and anything aria-hidden (the spam honeypot, which never
-    // carries visitor data).
+    // Controls that never carry visitor data: Netlify's form registration key
+    // and the spam honeypot. Any other named control is treated as visitor
+    // data, hidden or not, so a new field must be disclosed.
+    const NON_VISITOR_FIELD_NAMES = ["form-name", "bot-field"];
+
     function contactFormFieldNames() {
       const form = mount(ContactForm);
       const names = form
         .findAll("input[name], textarea[name], select[name]")
-        .filter((control) => control.attributes("type") !== "hidden")
-        .filter((control) => !control.element.closest('[aria-hidden="true"]'))
-        .map((control) => control.attributes("name") as string);
+        .map((control) => control.attributes("name") as string)
+        .filter((name) => !NON_VISITOR_FIELD_NAMES.includes(name));
       form.unmount();
       return names;
     }
 
     it("no longer claims nothing can be typed on the site", () => {
-      const text = shallowMount(PrivacyPolicy).text();
+      const wrapper = shallowMount(PrivacyPolicy);
+      const text = wrapper.text();
       expect(text).not.toMatch(/nowhere on this site to type anything/i);
       expect(text).not.toMatch(/don't collect names/i);
       expect(text).not.toMatch(/email addresses, or any other information/i);
+      wrapper.unmount();
     });
 
     it("lists exactly the fields the contact form sends", () => {
@@ -163,11 +166,10 @@ describe("PrivacyPolicy", () => {
 
     it("promises no retention period or deletion process for submissions", () => {
       const wrapper = shallowMount(PrivacyPolicy);
-      const text = wrapper.text();
-      const formSection = text.slice(text.indexOf("Contact form"));
-      expect(formSection).not.toMatch(/delete your (message|submission)/i);
-      expect(text).not.toMatch(
-        /submissions? (is|are) (kept|deleted|retained)/i,
+      const section = wrapper.find('[data-section="contact-form"]');
+      expect(section.exists()).toBe(true);
+      expect(section.text()).not.toMatch(
+        /\b(delet|retain|retention|keep|kept|days|weeks|months|years)\w*/i,
       );
       wrapper.unmount();
     });

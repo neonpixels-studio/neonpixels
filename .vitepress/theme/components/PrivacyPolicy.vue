@@ -115,7 +115,7 @@ const ERROR_REPORT_DATA_POINTS = [
         </ul>
       </section>
 
-      <section class="mb-10">
+      <section class="mb-10" data-section="contact-form">
         <h2 :class="SECTION_HEADING_CLASS">Contact form</h2>
         <p :class="BODY_TEXT_CLASS" class="mb-4">
           The contact form on the homepage collects what you type into it:
