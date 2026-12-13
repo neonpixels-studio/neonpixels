@@ -214,7 +214,9 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
                by screen readers (NVDA/VoiceOver), so toggling with v-if here
                would defeat the announcement rather than just look odd. -->
           <p role="status" aria-live="polite" class="text-lime m-0 text-[12.5px]"></p>
-          <p role="alert" class="text-pink m-0 text-[12.5px]"></p>
+          <p role="alert" class="text-pink m-0 text-[12.5px]">
+            <!--v-if-->
+          </p>
         </div>
       </form>
     </div>

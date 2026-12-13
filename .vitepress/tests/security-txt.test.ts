@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { STUDIO_MAILTO } from "../theme/data/contact";
 
 const SECURITY_TXT = resolve(
   import.meta.dirname,
@@ -32,6 +33,10 @@ function readFields(content: string): Map<string, string[]> {
 
 describe("/.well-known/security.txt (RFC 9116)", () => {
   const fields = readFields(readFileSync(SECURITY_TXT, "utf8"));
+
+  it("lists the same studio address the contact form shows", () => {
+    expect(fields.get("contact")?.[0]).toBe(STUDIO_MAILTO);
+  });
 
   it("lists the mailto Contact first, then the advisory URL", () => {
     expect(fields.get("contact")).toEqual([
