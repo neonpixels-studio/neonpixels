@@ -10,7 +10,10 @@ const EXPECTED_EMAIL_CONTACT = "mailto:info@neonpixels.dev";
 const EXPECTED_ADVISORY_CONTACT =
   "https://github.com/neonpixels-studio/grimicorn/security/advisories/new";
 const EXPECTED_CANONICAL = "https://neonpixels.dev/.well-known/security.txt";
-const RENEWAL_WINDOW_DAYS = 30;
+// The renewal reminder (30 days before Expires) is NOT checked here: a unit
+// test that depends on today's date would turn every PR and the production
+// deploy red as the date nears. The scheduled
+// .github/workflows/security-txt-expiry.yml opens the reminder issue instead.
 // RFC 9116 section 2.5.5 recommends an Expires less than a year away.
 const MAX_EXPIRY_DAYS = 365;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -59,11 +62,12 @@ describe("/.well-known/security.txt (RFC 9116)", () => {
     );
   });
 
-  it(`expires between ${RENEWAL_WINDOW_DAYS} and ${MAX_EXPIRY_DAYS} days from now (renew the file when this fails)`, () => {
+  // Time only moves toward Expires, so this bound can fail when the file is
+  // edited to a date too far out, never because days pass.
+  it(`expires less than ${MAX_EXPIRY_DAYS} days from now`, () => {
     const expires = new Date(fields.get("expires")?.[0] ?? "");
     const daysRemaining =
       (expires.getTime() - Date.now()) / MILLISECONDS_PER_DAY;
-    expect(daysRemaining).toBeGreaterThan(RENEWAL_WINDOW_DAYS);
     expect(daysRemaining).toBeLessThan(MAX_EXPIRY_DAYS);
   });
 });
