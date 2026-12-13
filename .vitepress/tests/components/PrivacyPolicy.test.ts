@@ -185,7 +185,9 @@ describe("PrivacyPolicy", () => {
       expect(retention.text()).toContain(
         "kept until you ask us to delete them",
       );
-      expect(retention.text()).not.toMatch(/(days?|weeks?|months?|years?)/i);
+      expect(retention.text()).not.toMatch(
+        /\b(days?|weeks?|months?|years?)\b/i,
+      );
       wrapper.unmount();
     });
 
