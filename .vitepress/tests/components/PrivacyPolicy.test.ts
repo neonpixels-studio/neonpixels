@@ -167,8 +167,10 @@ describe("PrivacyPolicy", () => {
 
     it("lists the extra data Netlify stores with each submission", () => {
       const wrapper = shallowMount(PrivacyPolicy);
-      const section = wrapper.find('[data-section="contact-form"]');
-      const text = section.text();
+      const disclosure = wrapper.find("[data-netlify-data]");
+      expect(disclosure.exists()).toBe(true);
+      const text = disclosure.text();
+      expect(text).toContain("Netlify Forms");
       expect(text).toMatch(/IP address/);
       expect(text).toMatch(/user agent/);
       expect(text).toMatch(/page you were on/);
@@ -183,9 +185,7 @@ describe("PrivacyPolicy", () => {
       expect(retention.text()).toContain(
         "kept until you ask us to delete them",
       );
-      expect(retention.text()).not.toMatch(
-        /\b\d+\s*(days?|weeks?|months?|years?)/i,
-      );
+      expect(retention.text()).not.toMatch(/(days?|weeks?|months?|years?)/i);
       wrapper.unmount();
     });
 

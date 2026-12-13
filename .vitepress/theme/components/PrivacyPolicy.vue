@@ -48,7 +48,7 @@ const NETLIFY_SUBMISSION_DATA_POINTS = [
   "your IP address",
   "your browser's user agent",
   "the page you were on when you submitted the form",
-  "the time you submitted it",
+  "and the time you submitted it",
 ];
 
 // What an error report carries. Sentry error reporting sends no user info and
