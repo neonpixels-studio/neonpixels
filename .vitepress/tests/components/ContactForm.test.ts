@@ -174,7 +174,15 @@ describe("ContactForm", () => {
       message: "hello",
     });
 
-    expect(wrapper.get('[role="alert"]').text()).not.toBe("");
+    const alert = wrapper.get('[role="alert"]');
+    expect(alert.text()).toBe(
+      "That didn't send. Please try again in a moment, or email info@neonpixels.dev.",
+    );
+    // The link lives inside the always-mounted alert so the whole message,
+    // address included, is announced together.
+    expect(alert.get("a").attributes("href")).toBe(
+      "mailto:info@neonpixels.dev",
+    );
     expect(wrapper.get('[role="status"]').text()).toBe("");
     // A failed send must not discard what the visitor already typed — losing
     // it on error would be worse than the failure itself.

@@ -223,8 +223,13 @@ test.describe("contact form server error", () => {
     await page.locator("#contact-message").fill("Hello from the smoke test");
     await form.getByRole("button", { name: "send message" }).click();
 
-    await expect(page.getByRole("alert")).toHaveText(
-      "That didn't send. Please try again in a moment.",
+    const alert = page.getByRole("alert");
+    await expect(alert).toHaveText(
+      "That didn't send. Please try again in a moment, or email info@neonpixels.dev.",
+    );
+    await expect(alert.getByRole("link")).toHaveAttribute(
+      "href",
+      "mailto:info@neonpixels.dev",
     );
     await expect(page.getByRole("status")).toBeEmpty();
     await expect(page.locator("#contact-email")).toHaveValue("dev@example.com");

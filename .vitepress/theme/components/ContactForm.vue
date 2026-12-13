@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
+import { STUDIO_EMAIL, STUDIO_MAILTO } from "../data/contact";
 import { submitNetlifyForm } from "../forms/submitNetlifyForm";
 
 // Netlify's build-time bot registers a form by statically parsing the built
@@ -81,11 +82,7 @@ const statusMessage = computed(() =>
     ? "Thanks — that landed. I'll get back to you soon."
     : "",
 );
-const errorMessage = computed(() =>
-  status.value === "error"
-    ? "That didn't send. Please try again in a moment."
-    : "",
-);
+const hasError = computed(() => status.value === "error");
 
 function resetFields() {
   fields.name = "";
@@ -291,7 +288,10 @@ async function handleSubmit() {
             {{ statusMessage }}
           </p>
           <p role="alert" class="text-pink m-0 text-[12.5px]">
-            {{ errorMessage }}
+            <template v-if="hasError">
+              That didn't send. Please try again in a moment, or email
+              <a :href="STUDIO_MAILTO" class="underline">{{ STUDIO_EMAIL }}</a>.
+            </template>
           </p>
         </div>
       </form>
