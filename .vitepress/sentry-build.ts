@@ -38,6 +38,19 @@ function isClientBuild(_config: unknown, configEnvironment: ConfigEnvironment) {
   return configEnvironment.command === "build" && !configEnvironment.isSsrBuild;
 }
 
+const REDACTED_TOKEN = "[redacted]";
+
+// The plugin only logs upload errors unless an errorHandler is given, and the
+// build would then ship with minified production stack traces. Rethrowing
+// fails the build. The message is rebuilt without the original error so a token
+// echoed in the error message is not rethrown into the build log.
+export function createUploadErrorHandler(authToken: string) {
+  return (error: Error) => {
+    const message = error.message.split(authToken).join(REDACTED_TOKEN);
+    throw new Error(`Sentry source map upload failed: ${message}`);
+  };
+}
+
 export function buildSentryVitePlugins(environment: BuildEnvironment) {
   if (!shouldUploadSourceMaps(environment)) {
     return [];
@@ -47,6 +60,7 @@ export function buildSentryVitePlugins(environment: BuildEnvironment) {
     org: environment.SENTRY_ORG,
     project: environment.SENTRY_PROJECT,
     telemetry: false,
+    errorHandler: createUploadErrorHandler(environment.SENTRY_AUTH_TOKEN!),
     sourcemaps: { filesToDeleteAfterUpload: [SOURCE_MAP_FILES_GLOB] },
   });
   return plugins.map((plugin) => ({ ...plugin, apply: isClientBuild }));
