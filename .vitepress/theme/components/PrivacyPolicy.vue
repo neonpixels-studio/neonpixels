@@ -136,11 +136,11 @@ const ERROR_REPORT_DATA_POINTS = [
           </li>
         </ul>
         <p :class="BODY_TEXT_CLASS">
-          These are sent only when you press "send message", and we use them to
-          read and answer your message. The form also has a hidden field meant
-          to catch spam bots, which a real visitor never fills in and which
-          carries nothing about you. The analytics banner has no effect on the
-          form: it works the same whether you accept or decline.
+          These are sent only when you submit the form, and we use them to read
+          and answer your message. The form also has a hidden field meant to
+          catch spam bots, which a real visitor never fills in and which carries
+          nothing about you. The analytics banner has no effect on the form: it
+          works the same whether you accept or decline.
         </p>
       </section>
 
@@ -240,7 +240,7 @@ const ERROR_REPORT_DATA_POINTS = [
           sends a Do Not Track or Global Privacy Control signal, analytics never
           loads at all and you're never asked. Error reporting does not depend
           on this choice, and neither does the contact form: nothing is sent
-          through the form unless you fill it in and press "send message".
+          through the form unless you fill it in and submit it.
         </p>
         <p class="text-fg-dim m-0 text-[13px] leading-[1.7]">
           GA4 measurement ID: {{ GA_MEASUREMENT_ID }}
