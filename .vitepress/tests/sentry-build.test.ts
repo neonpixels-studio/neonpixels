@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   UPLOAD_SKIPPED_MESSAGE,
   buildSentryVitePlugins,
@@ -96,6 +96,11 @@ describe("createUploadErrorHandler", () => {
 });
 
 describe("buildSentryVitePlugins error handling", () => {
+  afterEach(() => {
+    vi.doUnmock("@sentry/vite-plugin");
+    vi.resetModules();
+  });
+
   it("hands the plugin an errorHandler that rethrows", async () => {
     vi.resetModules();
     const sentryVitePlugin = vi.fn(() => []);
@@ -109,6 +114,5 @@ describe("buildSentryVitePlugins error handling", () => {
     expect(() => options.errorHandler(new Error("boom"))).toThrow(
       "Sentry source map upload failed: boom",
     );
-    vi.doUnmock("@sentry/vite-plugin");
   });
 });

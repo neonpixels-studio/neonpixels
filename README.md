@@ -209,11 +209,13 @@ When `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are **all** set in t
 environment, the build generates hidden source maps, uploads them with
 `@sentry/vite-plugin`, and deletes them. When any is missing, the build uploads nothing
 and logs `Sentry source map upload skipped`. When the upload is configured and fails (revoked token, Sentry outage, network error),
-the build fails with the upload error, so a deploy never ships without its source maps.
-The token is redacted from that message. To deploy during a Sentry outage, remove or
-blank one of the three variables for that build (the build then skips the upload and
-passes, and that deploy's stack traces stay minified), or wait for Sentry and run the
-deploy again. Either way the build fails if a `.map` file
+the build fails with the upload error, so a failed upload never ships silently. The
+token is redacted from that message. To deploy during a Sentry outage, remove or blank
+one of the three variables for that build (the build then skips the upload and passes,
+and that deploy's stack traces stay minified), or wait for Sentry and run the deploy
+again.
+
+Whether or not the upload runs, the build fails if a `.map` file
 or a `sourceMappingURL` comment is left in `.vitepress/dist`
 ([`scan-source-maps.ts`](.vitepress/scan-source-maps.ts)). Supply the three variables
 through the encrypted `.env.production` (see

@@ -43,7 +43,7 @@ const REDACTED_TOKEN = "[redacted]";
 // The plugin only logs upload errors unless an errorHandler is given, and the
 // build would then ship with minified production stack traces. Rethrowing
 // fails the build. The message is rebuilt without the original error so a token
-// echoed by the CLI or an HTTP client can never reach the build log.
+// echoed in the error message is not rethrown into the build log.
 export function createUploadErrorHandler(authToken: string) {
   return (error: Error) => {
     const message = error.message.split(authToken).join(REDACTED_TOKEN);
