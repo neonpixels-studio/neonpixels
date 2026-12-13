@@ -80,6 +80,7 @@ describe("writeSiteHeaders", () => {
     async (environment) => {
       const { headersFile } = await build({ environment });
       const endpoint = securityReportEndpoint(environment);
+      expect(endpoint).toContain(`&sentry_environment=${environment}`);
       expect(headersFile).toContain(`report-uri ${endpoint}`);
       expect(headersFile).toContain(`csp-endpoint="${endpoint}"`);
     },
@@ -215,13 +216,13 @@ describe("writeSiteHeaders extra header lines", () => {
 });
 
 describe("securityReportEndpoint", () => {
-  // Pinned so a change to the helper or the DSN that moves the production
-  // endpoint fails here; the key is public (it is in the DSN and the served headers).
   const dsn = new URL(SENTRY_DSN);
 
+  // Written out in full (the key is public) so a change to the DSN or the
+  // helper that moves where production reports go fails here.
   it("keeps the endpoint production reports have always gone to", () => {
     expect(securityReportEndpoint("production")).toBe(
-      `https://${dsn.host}/api${dsn.pathname}/security/?sentry_key=${dsn.username}&sentry_environment=production`,
+      "https://o4511543514497024.ingest.us.sentry.io/api/4512493577568256/security/?sentry_key=586e40f6a5b5943d2ca556d0a54ba087&sentry_environment=production",
     );
   });
 

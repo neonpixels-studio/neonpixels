@@ -223,6 +223,8 @@ describe("consentStorage", () => {
   });
 
   it("keeps a choice for the page when localStorage throws on access", () => {
+    // Registers the original so unstubAllGlobals restores it after the
+    // property is redefined below.
     vi.stubGlobal("localStorage", undefined);
     Object.defineProperty(window, "localStorage", {
       configurable: true,

@@ -2,8 +2,12 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import ConsentBanner from "@components/ConsentBanner.vue";
 import ProjectSummary from "@components/ProjectSummary.vue";
+import { consentStorageKey } from "@neon-pixels/consent";
 import { stubPrivacySignal } from "@neon-pixels/consent/testing";
+import { CONSENT_APP, consentStorage } from "@theme/analytics/analyticsConsent";
 import { PROJECTS } from "@theme/data/projects";
+
+const STORAGE_KEY = consentStorageKey(CONSENT_APP);
 
 // The package's loaders are replaced so no gtag.js script is added to the test
 // DOM; consent state and storage are the real code.
@@ -18,8 +22,17 @@ vi.mock("@theme/analytics/loadGoogleAnalytics", () => ({
     trackGoogleAnalyticsEventMock(...args),
 }));
 
+const originalLocalStorage = Object.getOwnPropertyDescriptor(
+  window,
+  "localStorage",
+);
+
 describe("consent storage shared by ConsentBanner and ProjectSummary", () => {
   afterEach(() => {
+    if (originalLocalStorage) {
+      Object.defineProperty(window, "localStorage", originalLocalStorage);
+    }
+    consentStorage.removeItem(STORAGE_KEY);
     vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
