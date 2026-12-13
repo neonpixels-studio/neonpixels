@@ -7,13 +7,18 @@ on:
     # Note: on public repos, GitHub disables scheduled workflows after 60 days
     # with no repository activity.
     - cron: "53 7 * * 1"
+  # A renewal that sets the wrong year (an already-expired date) would pass the
+  # unit tests, so editing the file runs the same check on the PR.
+  pull_request:
+    paths:
+      - public/.well-known/security.txt
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

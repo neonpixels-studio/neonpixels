@@ -33,6 +33,17 @@ describe("security-txt-expiry.yml", () => {
     expect(WORKFLOW).toMatch(/^ {2}workflow_dispatch:/m);
   });
 
+  it("also checks pull requests that edit security.txt", () => {
+    expect(WORKFLOW).toMatch(/^ {2}pull_request:\s*$/m);
+    expect(WORKFLOW).toContain("- public/.well-known/security.txt");
+  });
+
+  it("grants only contents: read at the workflow level", () => {
+    const header = WORKFLOW.split(/^jobs:/m)[0];
+    expect(header).toMatch(/^permissions:\n {2}contents: read\n/m);
+    expect(header).not.toContain("issues: write");
+  });
+
   it("pins every action to a full commit SHA with a version comment", () => {
     const usesLines = WORKFLOW.split("\n").filter((line) =>
       /^\s*(?:-\s*)?uses:/.test(line),

@@ -140,8 +140,9 @@ production deploy never go red as the date nears. The reminder comes from the
 `security-txt-expiry` workflow instead: it runs weekly (Mondays), and when `Expires`
 is within 30 days or past, it opens one `security-txt-expiry` issue (through the
 shared failure-issue tracker) and keeps commenting on it while it stays open. The
-issue closes itself once a later run finds the file outside the window. To renew,
-move `Expires` forward by less than a year.
+issue closes itself once a later scheduled run finds the file outside the window. To renew,
+move `Expires` forward by less than a year. The same check also runs on pull
+requests that edit the file, so a renewal with an already-expired date fails there.
 
 ### Shared CI tooling
 
