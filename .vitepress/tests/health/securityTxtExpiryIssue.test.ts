@@ -46,6 +46,7 @@ describe("notifySecurityTxtExpiry", () => {
     expect(params.labels).toEqual([SECURITY_TXT_EXPIRY_LABEL]);
     expect(params.body).toContain(ISSUE_MARKER);
     expect(params.body).toContain(RUN_URL);
+    expect(params.body).toContain("the check itself broke");
   });
 
   it("comments on the open issue instead of opening a duplicate", async () => {

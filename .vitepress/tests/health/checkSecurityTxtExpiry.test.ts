@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import {
   mkdirSync,
   mkdtempSync,
@@ -16,6 +16,7 @@ import {
   describeExpiry,
   readExpires,
   run,
+  runSafely,
 } from "../../health/checkSecurityTxtExpiry.ts";
 
 const EXPIRES = new Date("2027-10-31T00:00:00.000Z");
@@ -106,5 +107,18 @@ describe("run (exit code gate)", () => {
 
   it("throws when the file is missing", () => {
     expect(() => run({ root: join(root, "nope"), now: EXPIRES })).toThrow();
+  });
+
+  it("runSafely turns a missing file into exit 1 with a summary line", () => {
+    const summaryPath = join(root, "broken-summary.md");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exitCode = runSafely({
+      root: join(root, "nope"),
+      now: EXPIRES,
+      summaryPath,
+    });
+    errorSpy.mockRestore();
+    expect(exitCode).toBe(1);
+    expect(readFileSync(summaryPath, "utf8")).toMatch(/check broke/);
   });
 });

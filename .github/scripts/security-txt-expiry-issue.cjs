@@ -11,11 +11,13 @@ const ISSUE_MARKER = "<!-- neonpixels:security-txt-expiry-notifier -->";
 
 function buildIssueBody(runUrl) {
   return [
-    "`public/.well-known/security.txt` is within 30 days of its `Expires` " +
-      "date, or already past it. Move `Expires` forward (RFC 9116 recommends " +
-      "less than a year ahead) and ship it.",
+    "The scheduled security.txt check failed. Either " +
+      "`public/.well-known/security.txt` is within 30 days of its `Expires` " +
+      "date or already past it, or the check itself broke (see the run log). " +
+      "If it is a renewal, move `Expires` forward (RFC 9116 recommends less " +
+      "than a year ahead) and ship it.",
     "",
-    `Failing run (the job summary shows the date): ${runUrl}`,
+    `Failed run (the job summary shows the verdict): ${runUrl}`,
     "",
     "This issue closes automatically when a later scheduled run finds the " +
       "file outside the renewal window. Closing it manually early lets the " +
@@ -29,7 +31,7 @@ const tracker = createFailureIssueTracker({
   title: ISSUE_TITLE,
   logName: "security-txt-expiry",
   buildIssueBody,
-  recoveryMessage: "security.txt has been renewed.",
+  recoveryMessage: "security.txt is outside its renewal window again.",
 });
 
 module.exports = {

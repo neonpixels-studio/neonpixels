@@ -58,6 +58,13 @@ export function describeExpiry(expires: Date, now: Date) {
   return `OK   security.txt expires on ${expiresText} (${wholeDays} days left).`;
 }
 
+function writeStepSummary(summaryPath: string | undefined, line: string) {
+  if (!summaryPath) {
+    return;
+  }
+  appendFileSync(summaryPath, `- ${line}\n`);
+}
+
 export type RunOptions = {
   root: string;
   now: Date;
@@ -71,9 +78,7 @@ export function run({ root, now, summaryPath }: RunOptions) {
   const expires = readExpires(content);
   const line = describeExpiry(expires, now);
   console.log(line);
-  if (summaryPath) {
-    appendFileSync(summaryPath, `- ${line}\n`);
-  }
+  writeStepSummary(summaryPath, line);
   return classifyExpiry(daysUntil(expires, now)) === "ok" ? 0 : 1;
 }
 
@@ -85,15 +90,25 @@ if (import.meta.main === undefined) {
   );
 }
 
-if (import.meta.main) {
+// Unreadable file or Expires: still exit 1 and say so in the job summary.
+export function runSafely(options: RunOptions) {
   try {
-    process.exitCode = run({
-      root: process.cwd(),
-      now: new Date(),
-      summaryPath: process.env.GITHUB_STEP_SUMMARY,
-    });
+    return run(options);
   } catch (error) {
     console.error(error);
-    process.exitCode = 1;
+    const message = error instanceof Error ? error.message : String(error);
+    writeStepSummary(
+      options.summaryPath,
+      `FAIL security.txt check broke: ${message}`,
+    );
+    return 1;
   }
+}
+
+if (import.meta.main) {
+  process.exitCode = runSafely({
+    root: process.cwd(),
+    now: new Date(),
+    summaryPath: process.env.GITHUB_STEP_SUMMARY,
+  });
 }
