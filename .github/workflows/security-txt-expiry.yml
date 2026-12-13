@@ -1,0 +1,94 @@
+name: security.txt expiry check
+
+on:
+  schedule:
+    # Mondays at 07:53 UTC (off the hour: GitHub flags top-of-hour runs as most
+    # likely to be delayed or dropped). Weekly is plenty for a 30 day window.
+    # Note: on public repos, GitHub disables scheduled workflows after 60 days
+    # with no repository activity.
+    - cron: "53 7 * * 1"
+  # A renewal that sets the wrong year (an already-expired date) would pass the
+  # unit tests, so editing the file runs the same check on the PR.
+  pull_request:
+    paths:
+      - public/.well-known/security.txt
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read .nvmrc
+        id: nvmrc
+        run: echo "version=$(cat .nvmrc)" >> $GITHUB_OUTPUT
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.nvmrc.outputs.version }}
+
+      # No `npm ci`: the script uses only Node built-ins, so no dependency
+      # code runs in a job that is later trusted to gate the issue jobs.
+      - name: Check the security.txt renewal window
+        run: node .vitepress/health/checkSecurityTxtExpiry.ts
+
+  # Separate jobs, scoped to the schedule trigger, for the same reasons as
+  # security.yml's notify-audit-failure: `issues: write` stays out of the job
+  # that executes the check, and `failure()` fires on any step breaking so a
+  # scheduled run can never fail silently.
+  notify-security-txt-expiry:
+    needs: check
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Notify on scheduled security.txt expiry
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { notifySecurityTxtExpiry } = require("./.github/scripts/security-txt-expiry-issue.cjs");
+            await notifySecurityTxtExpiry({ github, context, core });
+
+  close-resolved-security-txt-expiry:
+    needs: check
+    if: success() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Close resolved security.txt expiry issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { closeResolvedSecurityTxtExpiry } = require("./.github/scripts/security-txt-expiry-issue.cjs");
+            await closeResolvedSecurityTxtExpiry({ github, context, core });

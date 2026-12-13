@@ -132,6 +132,18 @@ which runs the `np-should-deploy` and `np-verify-netlify-deploy` bins from
   `NETLIFY_SITE_ID` (Site configuration > Site details > Project ID). The run fails
   before firing the hook if one is missing.
 
+### security.txt renewal reminder
+
+`public/.well-known/security.txt` carries an `Expires` date (RFC 9116). The unit test
+only checks its format and that it is under a year away, so `test:ci` and the
+production deploy never go red as the date nears. The reminder comes from the
+`security-txt-expiry` workflow instead: it runs weekly (Mondays), and when `Expires`
+is within 30 days or past, it opens one `security-txt-expiry` issue (through the
+shared failure-issue tracker) and keeps commenting on it while it stays open. The
+issue closes itself once a later scheduled run finds the file outside the window. To renew,
+move `Expires` forward by less than a year. The same check also runs on pull
+requests that edit the file, so a renewal with an already-expired date fails there.
+
 ### Shared CI tooling
 
 CI scripts, reusable workflows and synced files come from
