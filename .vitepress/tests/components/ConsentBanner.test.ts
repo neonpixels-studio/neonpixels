@@ -321,7 +321,6 @@ describe("ConsentBanner", () => {
         realStorage.setItem(key, value);
       },
     });
-    vi.spyOn(console, "warn").mockImplementation(() => {});
     const wrapper = mount(ConsentBanner);
     await wrapper.vm.$nextTick();
     await wrapper.findAll("button")[0].trigger("click"); // Accept
@@ -356,13 +355,11 @@ describe("ConsentBanner", () => {
       removeItem: blocked,
       clear: blocked,
     });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const wrapper = mount(ConsentBanner);
     await wrapper.vm.$nextTick();
     await wrapper.findAll("button")[0].trigger("click"); // Accept
     expect(wrapper.find(BANNER_SELECTOR).exists()).toBe(false);
     expect(loadGoogleAnalyticsMock).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
     wrapper.unmount();
   });
 

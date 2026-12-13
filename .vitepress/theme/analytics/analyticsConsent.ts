@@ -1,6 +1,6 @@
 // Site wiring for @neon-pixels/consent. The package owns the stored choice,
 // the privacy-signal check, and the cookie clean-up; this file only supplies
-// this site's settings and the one protection the package leaves to callers.
+// this site's settings, the page-wide storage, and the raw check for an earlier grant.
 import {
   consentStorageKey,
   createBrowserStorage,

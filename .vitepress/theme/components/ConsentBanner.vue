@@ -76,14 +76,13 @@ function revokeEarlierGrant(storage: ConsentStorage) {
 }
 
 onMounted(() => {
-  const storage = consentStorage;
-  consent = createSiteConsent(storage);
+  consent = createSiteConsent(consentStorage);
   serviceNames.value = consent.services
     .map((service) => SERVICE_LABELS[service])
     .join(" and ");
 
   if (consent.status === "signal") {
-    revokeEarlierGrant(storage);
+    revokeEarlierGrant(consentStorage);
     return;
   }
   if (consent.status === "granted") {

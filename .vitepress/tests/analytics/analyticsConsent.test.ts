@@ -19,7 +19,7 @@ import { GA_MEASUREMENT_ID } from "@theme/analytics/loadGoogleAnalytics";
 
 // Behavior the package tests itself (expiry, malformed records, cookie
 // clearing, GPC/DNT variants) is not repeated here: these tests cover this
-// site's settings and the storage guard it keeps locally.
+// site's settings and its shared storage instance.
 
 const STORAGE_KEY = "neonpixels:analytics-consent";
 const DISABLE_FLAG = `ga-disable-${GA_MEASUREMENT_ID}`;
