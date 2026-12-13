@@ -31,6 +31,16 @@ const COLLECTED_DATA_POINTS = [
   'Two first-party cookies GA4 itself sets once you accept - _ga and _ga_<container-id> - which hold a random id so repeat visits can be counted as the same visitor. Both expire automatically after about 2 years, or sooner if you decline (see "Your choice" below).',
 ];
 
+// The fields the homepage contact form (ContactForm.vue) sends. Kept as data
+// so the list below renders from it; PrivacyPolicy.test.ts compares these
+// names against the form's real inputs, so a new form field fails the test
+// until it is described here.
+const CONTACT_FORM_FIELDS = [
+  { name: "name", description: "the name you type in" },
+  { name: "email", description: "the email address you type in" },
+  { name: "message", description: "the message you write" },
+];
+
 // What an error report carries. Sentry error reporting sends no user info and
 // sets no cookies (see .vitepress/theme/error-reporting.ts), so unlike GA4 it
 // needs no consent and runs for every visitor.
@@ -79,9 +89,10 @@ const ERROR_REPORT_DATA_POINTS = [
       </h1>
 
       <p :class="BODY_TEXT_CLASS" class="mb-8">
-        This is a small studio site with one analytics tool and one error
-        reporting tool bolted on. This page explains, in plain language, what
-        they collect, why, and for how long.
+        This is a small studio site with one analytics tool, one error reporting
+        tool, and a contact form bolted on. This page explains, in plain
+        language, what they collect and why, and for how long the analytics and
+        error reports are kept.
       </p>
 
       <section class="mb-10">
@@ -102,9 +113,34 @@ const ERROR_REPORT_DATA_POINTS = [
             <span>{{ dataPoint }}</span>
           </li>
         </ul>
+      </section>
+
+      <section class="mb-10">
+        <h2 :class="SECTION_HEADING_CLASS">Contact form</h2>
+        <p :class="BODY_TEXT_CLASS" class="mb-4">
+          The contact form on the homepage collects what you type into it:
+        </p>
+        <ul
+          class="text-fg-muted m-0 mb-4 flex list-none flex-col gap-2 pl-0 text-[15.5px] leading-[1.7]"
+        >
+          <li
+            v-for="field in CONTACT_FORM_FIELDS"
+            :key="field.name"
+            :data-contact-field="field.name"
+            class="flex gap-3"
+          >
+            <span class="text-lime">▸</span>
+            <span>
+              <strong>{{ field.name }}</strong> - {{ field.description }}
+            </span>
+          </li>
+        </ul>
         <p :class="BODY_TEXT_CLASS">
-          We don't collect names, email addresses, or any other information
-          you'd have to type in - there's nowhere on this site to type anything.
+          These are sent only when you press "send message", and we use them to
+          read and answer your message. The form also has a hidden field meant
+          to catch spam bots, which a real visitor never fills in and which
+          carries nothing about you. The analytics banner has no effect on the
+          form: it works the same whether you accept or decline.
         </p>
       </section>
 
@@ -143,9 +179,10 @@ const ERROR_REPORT_DATA_POINTS = [
           Analytics tells us which pages get read and which of the
           {{ PROJECT_COUNT }} project links get clicked, so we have a rough
           sense of what's worth spending more time on. Error reports tell us
-          what is broken so we can fix it. Nothing collected here is used to
-          advertise to you, build a profile of you, or follow you across other
-          sites.
+          what is broken so we can fix it. The contact form lets you reach us,
+          and what you send through it is used only to read and answer your
+          message. Nothing collected here is used to advertise to you, build a
+          profile of you, or follow you across other sites.
         </p>
       </section>
 
@@ -173,6 +210,14 @@ const ERROR_REPORT_DATA_POINTS = [
             rel="noopener noreferrer"
             class="nav-link text-fg-subtle underline"
             >Google's own Privacy Policy</a
+          >. Contact form submissions go to Netlify, who hosts this site and
+          receives and stores them through Netlify Forms, as described in
+          <a
+            href="https://www.netlify.com/privacy/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="nav-link text-fg-subtle underline"
+            >Netlify's Privacy Policy</a
           >. Error reports go to Sentry, who processes them as described in
           <a
             href="https://sentry.io/privacy/"
@@ -193,7 +238,9 @@ const ERROR_REPORT_DATA_POINTS = [
           change your mind at any time using the "{{ MANAGE_CHOICE_LABEL }}"
           control that stays on-screen once you've decided. If your browser
           sends a Do Not Track or Global Privacy Control signal, analytics never
-          loads at all and you're never asked.
+          loads at all and you're never asked. Error reporting does not depend
+          on this choice, and neither does the contact form: nothing is sent
+          through the form unless you fill it in and press "send message".
         </p>
         <p class="text-fg-dim m-0 text-[13px] leading-[1.7]">
           GA4 measurement ID: {{ GA_MEASUREMENT_ID }}
