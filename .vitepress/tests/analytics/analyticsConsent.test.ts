@@ -12,14 +12,14 @@ import {
   CONSENT_APP,
   LEGACY_CONSENT_STORAGE_KEY,
   createSiteConsent,
-  getConsentStorage,
+  consentStorage,
   hasStoredGrant,
 } from "@theme/analytics/analyticsConsent";
 import { GA_MEASUREMENT_ID } from "@theme/analytics/loadGoogleAnalytics";
 
 // Behavior the package tests itself (expiry, malformed records, cookie
 // clearing, GPC/DNT variants) is not repeated here: these tests cover this
-// site's settings and the storage guard it keeps locally.
+// site's settings and its shared storage instance.
 
 const STORAGE_KEY = "neonpixels:analytics-consent";
 const DISABLE_FLAG = `ga-disable-${GA_MEASUREMENT_ID}`;
@@ -210,52 +210,41 @@ describe("hasStoredGrant against the package's own records", () => {
   });
 });
 
-describe("getConsentStorage", () => {
-  const PROBE_KEY = "np-analytics-consent-probe-test";
-
+describe("consentStorage", () => {
   afterEach(() => {
-    localStorage.removeItem(PROBE_KEY);
+    vi.unstubAllGlobals();
   });
 
-  it("returns the real localStorage when it's usable", () => {
-    const storage = getConsentStorage();
-    expect(storage).toBe(window.localStorage);
-    storage.setItem(PROBE_KEY, "1");
-    expect(localStorage.getItem(PROBE_KEY)).toBe("1");
+  it("reads and writes the real localStorage when it is usable", () => {
+    consentStorage.setItem(STORAGE_KEY, "granted");
+    expect(localStorage.getItem(STORAGE_KEY)).toBe("granted");
+    consentStorage.removeItem(STORAGE_KEY);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
-  it("falls back to an in-memory no-op storage when localStorage throws (e.g. Safari 'Block all cookies')", () => {
-    const blocked = () => {
-      throw new DOMException("blocked", "SecurityError");
-    };
-    const blockedStorage: Storage = {
-      length: 0,
-      key: () => null,
-      getItem: blocked,
-      setItem: vi.fn(blocked),
-      removeItem: blocked,
-      clear: blocked,
-    };
-    vi.stubGlobal("localStorage", blockedStorage);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("keeps a choice for the page when localStorage throws on access", () => {
+    // Registers the original so unstubAllGlobals restores it after the
+    // property is redefined below.
+    vi.stubGlobal("localStorage", undefined);
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
     try {
-      const storage = getConsentStorage();
-      expect(warn).toHaveBeenCalledTimes(1);
-      // The banner and every CTA must share one fallback, and the warning
-      // fires once per page rather than once per component.
-      expect(getConsentStorage()).toBe(storage);
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(storage).not.toBe(blockedStorage);
-      expect(storage.getItem(STORAGE_KEY)).toBeNull();
-      storage.setItem(STORAGE_KEY, "granted");
-      expect(storage.getItem(STORAGE_KEY)).toBe("granted");
-      expect(blockedStorage.setItem).not.toHaveBeenCalledWith(
-        STORAGE_KEY,
-        expect.anything(),
-      );
+      expect(consentStorage.getItem(STORAGE_KEY)).toBeNull();
+      consentStorage.setItem(STORAGE_KEY, "granted");
+      expect(consentStorage.getItem(STORAGE_KEY)).toBe("granted");
     } finally {
-      vi.unstubAllGlobals();
-      warn.mockRestore();
+      consentStorage.removeItem(STORAGE_KEY);
     }
+  });
+
+  it("can be imported where window does not exist", async () => {
+    vi.stubGlobal("window", undefined);
+    vi.resetModules();
+    const module = await import("@theme/analytics/analyticsConsent");
+    expect(module.consentStorage).toBeDefined();
   });
 });

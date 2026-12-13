@@ -11,7 +11,7 @@ import {
   LEGACY_CONSENT_STORAGE_KEY,
   MANAGE_CHOICE_LABEL,
   createSiteConsent,
-  getConsentStorage,
+  consentStorage,
   hasStoredGrant,
 } from "../analytics/analyticsConsent";
 import { PRIVACY_POLICY_URL } from "../routes";
@@ -76,14 +76,13 @@ function revokeEarlierGrant(storage: ConsentStorage) {
 }
 
 onMounted(() => {
-  const storage = getConsentStorage();
-  consent = createSiteConsent(storage);
+  consent = createSiteConsent(consentStorage);
   serviceNames.value = consent.services
     .map((service) => SERVICE_LABELS[service])
     .join(" and ");
 
   if (consent.status === "signal") {
-    revokeEarlierGrant(storage);
+    revokeEarlierGrant(consentStorage);
     return;
   }
   if (consent.status === "granted") {

@@ -1,13 +1,7 @@
+import { sentryReportEndpointFromDsn } from "@neon-pixels/security";
 import type { WriteHeadersFileOptions } from "@neon-pixels/security/netlify";
 
-import { SENTRY_INGEST_ORIGIN } from "../sentry-dsn";
-
-// Violation reports go to the security endpoint of this site's Sentry project.
-// Both the project id and the key are public values (the same ones as the DSN in
-// sentry-dsn.ts), so this lives in the repository like the DSN does. The
-// environment is appended per build, see securityReportEndpoint.
-export const SENTRY_SECURITY_REPORT_URL =
-  "https://o4511543514497024.ingest.us.sentry.io/api/4512493577568256/security/?sentry_key=586e40f6a5b5943d2ca556d0a54ba087";
+import { SENTRY_DSN, SENTRY_INGEST_ORIGIN } from "../sentry-dsn";
 
 // Google Analytics (gtag.js) origins follow Google's published CSP guidance
 // (developers.google.com/tag-platform/security/guides/csp): gtag.js loads from
@@ -58,8 +52,14 @@ export const SITE_DIRECTIVES: SiteDirectives = {
   ],
 };
 
+// Violation reports go to the security endpoint of this site's Sentry project,
+// derived from the DSN so the host, project id and key are written once.
 // `environment` is Sentry's environment name for the build (production, preview
 // or development), resolved from Netlify's CONTEXT in config.ts.
 export function securityReportEndpoint(environment: string) {
-  return `${SENTRY_SECURITY_REPORT_URL}&sentry_environment=${encodeURIComponent(environment)}`;
+  const endpoint = sentryReportEndpointFromDsn(SENTRY_DSN, { environment });
+  if (endpoint === undefined) {
+    throw new TypeError("SENTRY_DSN must be set to build the report endpoint.");
+  }
+  return endpoint;
 }

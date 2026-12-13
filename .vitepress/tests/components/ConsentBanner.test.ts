@@ -7,6 +7,7 @@ import {
   CONSENT_APP,
   LEGACY_CONSENT_STORAGE_KEY,
   MANAGE_CHOICE_LABEL,
+  consentStorage,
 } from "@theme/analytics/analyticsConsent";
 import { GA_MEASUREMENT_ID } from "@theme/analytics/loadGoogleAnalytics";
 import { PRIVACY_POLICY_URL } from "@theme/routes";
@@ -60,6 +61,10 @@ describe("ConsentBanner", () => {
   });
 
   afterEach(() => {
+    // The page-wide storage keeps writes localStorage refused in memory; a
+    // real page load starts empty, so each test must too.
+    consentStorage.removeItem(STORAGE_KEY);
+    consentStorage.removeItem(LEGACY_CONSENT_STORAGE_KEY);
     vi.clearAllMocks();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -316,7 +321,6 @@ describe("ConsentBanner", () => {
         realStorage.setItem(key, value);
       },
     });
-    vi.spyOn(console, "warn").mockImplementation(() => {});
     const wrapper = mount(ConsentBanner);
     await wrapper.vm.$nextTick();
     await wrapper.findAll("button")[0].trigger("click"); // Accept
@@ -351,13 +355,11 @@ describe("ConsentBanner", () => {
       removeItem: blocked,
       clear: blocked,
     });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const wrapper = mount(ConsentBanner);
     await wrapper.vm.$nextTick();
     await wrapper.findAll("button")[0].trigger("click"); // Accept
     expect(wrapper.find(BANNER_SELECTOR).exists()).toBe(false);
     expect(loadGoogleAnalyticsMock).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
     wrapper.unmount();
   });
 

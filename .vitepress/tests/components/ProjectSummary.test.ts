@@ -28,7 +28,9 @@ const createSiteConsentMock = vi.fn((_storage: unknown) => ({
   },
 }));
 vi.mock("@theme/analytics/analyticsConsent", () => ({
-  getConsentStorage: () => consentStorageSentinel,
+  get consentStorage() {
+    return consentStorageSentinel;
+  },
   createSiteConsent: (storage: unknown) => createSiteConsentMock(storage),
 }));
 
