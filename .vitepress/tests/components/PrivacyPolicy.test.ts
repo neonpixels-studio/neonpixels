@@ -4,6 +4,7 @@ import PrivacyPolicy from "@components/PrivacyPolicy.vue";
 import ContactForm from "@components/ContactForm.vue";
 import { MAIN_CONTENT_ID } from "@theme/a11y";
 import { GA_MEASUREMENT_ID } from "@theme/analytics/loadGoogleAnalytics";
+import { STUDIO_EMAIL, STUDIO_MAILTO } from "@theme/data/contact";
 import { MANAGE_CHOICE_LABEL } from "@theme/analytics/analyticsConsent";
 
 describe("PrivacyPolicy", () => {
@@ -164,13 +165,36 @@ describe("PrivacyPolicy", () => {
       wrapper.unmount();
     });
 
-    it("promises no retention period or deletion process for submissions", () => {
+    it("lists the extra data Netlify stores with each submission", () => {
       const wrapper = shallowMount(PrivacyPolicy);
       const section = wrapper.find('[data-section="contact-form"]');
-      expect(section.exists()).toBe(true);
-      expect(section.text()).not.toMatch(
-        /\b(delet|retain|retention|keep|kept|days|weeks|months|years)\w*/i,
+      const text = section.text();
+      expect(text).toMatch(/IP address/);
+      expect(text).toMatch(/user agent/);
+      expect(text).toMatch(/page you were on/);
+      expect(text).toMatch(/time you submitted/);
+      wrapper.unmount();
+    });
+
+    it("says submissions are kept until deletion is requested, with no time limit", () => {
+      const wrapper = shallowMount(PrivacyPolicy);
+      const retention = wrapper.find("[data-contact-retention]");
+      expect(retention.exists()).toBe(true);
+      expect(retention.text()).toContain(
+        "kept until you ask us to delete them",
       );
+      expect(retention.text()).not.toMatch(
+        /\b\d+\s*(days?|weeks?|months?|years?)/i,
+      );
+      wrapper.unmount();
+    });
+
+    it("links the deletion request to the shared studio address", () => {
+      const wrapper = shallowMount(PrivacyPolicy);
+      const link = wrapper.find(`[data-contact-retention] a`);
+      expect(link.attributes("href")).toBe(STUDIO_MAILTO);
+      expect(link.text()).toBe(STUDIO_EMAIL);
+      expect(STUDIO_MAILTO).toBe("mailto:info@neonpixels.dev");
       wrapper.unmount();
     });
   });

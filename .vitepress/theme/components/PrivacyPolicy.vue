@@ -3,6 +3,7 @@ import { MAIN_CONTENT_ID } from "../a11y";
 import { GA_MEASUREMENT_ID } from "../analytics/loadGoogleAnalytics";
 import { MANAGE_CHOICE_LABEL } from "../analytics/analyticsConsent";
 import { PROJECTS } from "../data/projects";
+import { STUDIO_EMAIL, STUDIO_MAILTO } from "../data/contact";
 
 // Shared across every section heading/body paragraph below so the five
 // sections read consistently and a font-size/color tweak only has one place
@@ -39,6 +40,15 @@ const CONTACT_FORM_FIELDS = [
   { name: "name", description: "the name you type in" },
   { name: "email", description: "the email address you type in" },
   { name: "message", description: "the message you write" },
+];
+
+// What Netlify Forms stores alongside the fields above. These come from
+// Netlify, not from ContactForm.vue, so the form-field test can't catch them.
+const NETLIFY_SUBMISSION_DATA_POINTS = [
+  "your IP address",
+  "your browser's user agent",
+  "the page you were on when you submitted the form",
+  "the time you submitted it",
 ];
 
 // What an error report carries. Sentry error reporting sends no user info and
@@ -91,8 +101,8 @@ const ERROR_REPORT_DATA_POINTS = [
       <p :class="BODY_TEXT_CLASS" class="mb-8">
         This is a small studio site with one analytics tool, one error reporting
         tool, and a contact form bolted on. This page explains, in plain
-        language, what they collect and why, and for how long the analytics and
-        error reports are kept.
+        language, what they collect and why, and for how long the analytics,
+        error reports, and contact messages are kept.
       </p>
 
       <section class="mb-10">
@@ -142,6 +152,10 @@ const ERROR_REPORT_DATA_POINTS = [
           nothing about you. The analytics banner has no effect on the form: it
           works the same whether you accept or decline.
         </p>
+        <p :class="BODY_TEXT_CLASS" class="mt-4" data-netlify-data>
+          Netlify Forms also stores some details with each submission:
+          {{ NETLIFY_SUBMISSION_DATA_POINTS.join(", ") }}.
+        </p>
       </section>
 
       <section class="mb-10">
@@ -186,7 +200,7 @@ const ERROR_REPORT_DATA_POINTS = [
         </p>
       </section>
 
-      <section class="mb-10">
+      <section class="mb-10" data-section="retention">
         <h2 :class="SECTION_HEADING_CLASS">How long it's kept</h2>
         <p :class="BODY_TEXT_CLASS">
           This site uses Google Analytics 4's own data retention controls, which
@@ -197,6 +211,13 @@ const ERROR_REPORT_DATA_POINTS = [
           or are cleared immediately if you decline via the consent banner.
           Error reports are kept by Sentry for a limited time under its own
           retention settings.
+        </p>
+        <p :class="BODY_TEXT_CLASS" class="mt-4" data-contact-retention>
+          Contact form submissions are kept until you ask us to delete them. To
+          have yours deleted, email
+          <a :href="STUDIO_MAILTO" class="nav-link text-fg-subtle underline">{{
+            STUDIO_EMAIL
+          }}</a>.
         </p>
       </section>
 
