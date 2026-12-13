@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { shallowMount } from "@vue/test-utils";
+import { mount, shallowMount } from "@vue/test-utils";
 import PrivacyPolicy from "@components/PrivacyPolicy.vue";
+import ContactForm from "@components/ContactForm.vue";
 import { MAIN_CONTENT_ID } from "@theme/a11y";
 import { GA_MEASUREMENT_ID } from "@theme/analytics/loadGoogleAnalytics";
 import { MANAGE_CHOICE_LABEL } from "@theme/analytics/analyticsConsent";
@@ -105,5 +106,72 @@ describe("PrivacyPolicy", () => {
     const homeLinks = wrapper.findAll('a[href="/"]');
     expect(homeLinks.length).toBeGreaterThan(0);
     wrapper.unmount();
+  });
+
+  describe("contact form disclosure", () => {
+    // Controls that never carry visitor data: Netlify's form registration key
+    // and the spam honeypot. Any other named control is treated as visitor
+    // data, hidden or not, so a new field must be disclosed.
+    const NON_VISITOR_FIELD_NAMES = ["form-name", "bot-field"];
+
+    function contactFormFieldNames() {
+      const form = mount(ContactForm);
+      const names = form
+        .findAll("input[name], textarea[name], select[name]")
+        .map((control) => control.attributes("name") as string)
+        .filter((name) => !NON_VISITOR_FIELD_NAMES.includes(name));
+      form.unmount();
+      return names;
+    }
+
+    it("no longer claims nothing can be typed on the site", () => {
+      const wrapper = shallowMount(PrivacyPolicy);
+      const text = wrapper.text();
+      expect(text).not.toMatch(/nowhere on this site to type anything/i);
+      expect(text).not.toMatch(/don't collect names/i);
+      expect(text).not.toMatch(/email addresses, or any other information/i);
+      wrapper.unmount();
+    });
+
+    it("lists exactly the fields the contact form sends", () => {
+      const wrapper = shallowMount(PrivacyPolicy);
+      const disclosed = wrapper
+        .findAll("[data-contact-field]")
+        .map((item) => item.attributes("data-contact-field"));
+      const formFields = contactFormFieldNames();
+      expect(formFields.length).toBeGreaterThan(0);
+      expect([...disclosed].sort()).toEqual([...formFields].sort());
+      wrapper.unmount();
+    });
+
+    it("names Netlify as the processor, linked like the others", () => {
+      const wrapper = shallowMount(PrivacyPolicy);
+      const netlifyLink = wrapper.find(
+        'a[href="https://www.netlify.com/privacy/"]',
+      );
+      expect(netlifyLink.exists()).toBe(true);
+      expect(netlifyLink.attributes("target")).toBe("_blank");
+      const relTokens = (netlifyLink.attributes("rel") ?? "").split(/\s+/);
+      expect(relTokens).toContain("noopener");
+      expect(relTokens).toContain("noreferrer");
+      expect(wrapper.text()).toContain("Netlify Forms");
+      wrapper.unmount();
+    });
+
+    it("says the consent banner does not affect the form", () => {
+      const wrapper = shallowMount(PrivacyPolicy);
+      expect(wrapper.text()).toMatch(/banner has no effect on the form/i);
+      wrapper.unmount();
+    });
+
+    it("promises no retention period or deletion process for submissions", () => {
+      const wrapper = shallowMount(PrivacyPolicy);
+      const section = wrapper.find('[data-section="contact-form"]');
+      expect(section.exists()).toBe(true);
+      expect(section.text()).not.toMatch(
+        /\b(delet|retain|retention|keep|kept|days|weeks|months|years)\w*/i,
+      );
+      wrapper.unmount();
+    });
   });
 });
