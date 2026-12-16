@@ -146,8 +146,8 @@ async function handleSubmit() {
     resetFields();
   } catch (error) {
     console.error("Contact form submission failed", error);
-    reportSubmitFailure(error);
     status.value = "error";
+    reportSubmitFailure(error);
   }
 }
 </script>

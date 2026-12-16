@@ -287,11 +287,13 @@ describe("ContactForm", () => {
       mockedCaptureException.mockImplementation(() => {
         throw new Error("sentry broke");
       });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const wrapper = mount(ContactForm);
 
       await fillAndSubmit(wrapper, VALUES);
 
       expect(wrapper.get('[role="alert"]').text()).toContain("didn't send");
+      expect(warn).toHaveBeenCalledTimes(1);
       wrapper.unmount();
     });
   });

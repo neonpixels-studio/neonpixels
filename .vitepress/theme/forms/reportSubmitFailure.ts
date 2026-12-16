@@ -15,7 +15,7 @@ export function reportSubmitFailure(error: unknown): void {
   }
   try {
     captureException(new NetlifyFormsStatusError(error.status));
-  } catch {
-    // Reporting is best effort.
+  } catch (reportingError) {
+    console.warn("Contact form failure could not be reported", reportingError);
   }
 }
