@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { STUDIO_EMAIL, STUDIO_MAILTO } from "../data/contact";
 import { submitNetlifyForm } from "../forms/submitNetlifyForm";
+import { reportSubmitFailure } from "../forms/reportSubmitFailure";
 
 // Netlify's build-time bot registers a form by statically parsing the built
 // HTML for a <form data-netlify="true"> with this name; the hidden
@@ -145,6 +146,7 @@ async function handleSubmit() {
     resetFields();
   } catch (error) {
     console.error("Contact form submission failed", error);
+    reportSubmitFailure(error);
     status.value = "error";
   }
 }
