@@ -257,6 +257,29 @@ describe("ContactForm", () => {
       wrapper.unmount();
     });
 
+    it("does not report an unrecognised error", async () => {
+      mockedSubmitNetlifyForm.mockRejectedValue(new Error("boom"));
+      const wrapper = mount(ContactForm);
+
+      await fillAndSubmit(wrapper, VALUES);
+
+      expect(mockedCaptureException).not.toHaveBeenCalled();
+      wrapper.unmount();
+    });
+
+    it("rebuilds the payload from the status so a tainted message cannot leak", async () => {
+      const tainted = new NetlifyFormsStatusError(422);
+      tainted.message = `422 ${VALUES.message}`;
+      mockedSubmitNetlifyForm.mockRejectedValue(tainted);
+      const wrapper = mount(ContactForm);
+
+      await fillAndSubmit(wrapper, VALUES);
+
+      const reported = mockedCaptureException.mock.calls[0][0] as Error;
+      expect(reported.message).toBe("Netlify Forms submission failed: 422");
+      wrapper.unmount();
+    });
+
     it("still shows the error when Sentry itself throws", async () => {
       mockedSubmitNetlifyForm.mockRejectedValue(
         new NetlifyFormsStatusError(500),
