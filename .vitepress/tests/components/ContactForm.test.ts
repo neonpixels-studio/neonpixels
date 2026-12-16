@@ -221,6 +221,10 @@ describe("ContactForm", () => {
       expect(mockedCaptureException).toHaveBeenCalledTimes(1);
       const reported = mockedCaptureException.mock.calls[0][0] as Error;
       expect(reported.message).toBe("Netlify Forms submission failed: 404");
+      expect(mockedCaptureException.mock.calls[0][1]).toEqual({
+        tags: { netlify_forms_status: "404" },
+        fingerprint: ["netlify-forms-status", "404"],
+      });
       const serialized = JSON.stringify([
         reported.message,
         reported.stack,
