@@ -386,7 +386,8 @@ test.describe("mobile nav menu", () => {
   async function gotoHydratedHome(page: Page) {
     await stubGtag(page);
     await page.goto("/");
-    // novalidate is only set after hydration, so the menu handlers are live.
+    // The nav and the form share one Vue app, and novalidate is only set
+    // after hydration, so the menu handlers are live.
     await expect(page.locator("form[name='contact']")).toHaveAttribute(
       "novalidate",
       "",
@@ -408,7 +409,7 @@ test.describe("mobile nav menu", () => {
     await expect(mobileMenu(page)).toBeVisible();
     for (const label of NAV_LABELS) {
       await expect(
-        mobileMenu(page).getByRole("link", { name: label }),
+        mobileMenu(page).getByRole("link", { name: label, exact: true }),
       ).toBeVisible();
     }
     await expect(desktopLinks(page)).toHaveCount(NAV_LABELS.length);
@@ -422,34 +423,46 @@ test.describe("mobile nav menu", () => {
   test("following the contact link closes the menu and scrolls to the contact section", async ({
     page,
   }) => {
+    const pageErrors = trackPageErrors(page);
     await gotoHydratedHome(page);
     await expect(page.locator("#contact")).not.toBeInViewport();
 
     await openMenu(page);
-    await mobileMenu(page).getByRole("link", { name: "contact" }).click();
+    await mobileMenu(page)
+      .getByRole("link", { name: "contact", exact: true })
+      .click();
 
     await expect(mobileMenu(page)).toBeHidden();
     await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
     await expect(page).toHaveURL(/#contact$/);
     await expect(page.locator("#contact")).toBeInViewport();
+    expect(pageErrors).toEqual([]);
   });
 
   test("Escape closes the menu and returns focus to the toggle", async ({
     page,
   }) => {
+    const pageErrors = trackPageErrors(page);
     await gotoHydratedHome(page);
 
     await openMenu(page);
+    // Move focus off the toggle, since a click already focuses it and the
+    // focus-return check would pass without the handler doing anything.
+    const firstMenuLink = mobileMenu(page).getByRole("link").first();
+    await firstMenuLink.focus();
+    await expect(firstMenuLink).toBeFocused();
     await page.keyboard.press("Escape");
 
     await expect(mobileMenu(page)).toBeHidden();
     await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
     await expect(menuToggle(page)).toBeFocused();
+    expect(pageErrors).toEqual([]);
   });
 
   test("widening the viewport to desktop closes an open menu", async ({
     page,
   }) => {
+    const pageErrors = trackPageErrors(page);
     await gotoHydratedHome(page);
 
     await openMenu(page);
@@ -465,5 +478,6 @@ test.describe("mobile nav menu", () => {
     await page.setViewportSize(PHONE_VIEWPORT);
     await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
     await expect(mobileMenu(page)).toBeHidden();
+    expect(pageErrors).toEqual([]);
   });
 });
