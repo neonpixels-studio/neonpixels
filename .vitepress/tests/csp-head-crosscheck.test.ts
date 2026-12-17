@@ -6,7 +6,6 @@ import config from "../config";
 import { GTAG_SCRIPT_URL } from "@neon-pixels/consent";
 import { stripComments } from "./utils/outlineGuard";
 import { SENTRY_INGEST_ORIGIN } from "../sentry-dsn";
-import { GOOGLE_COLLECT_ORIGIN } from "../csp/sitePolicy";
 import { readGlobalHeaders } from "../../e2e/support/enforcedCsp";
 import { generateFixtureHeaders } from "./utils/generatedHeaders";
 import type { HeadConfig } from "vitepress";
@@ -328,7 +327,7 @@ function cspExternalOrigins(directives: CspDirectives) {
 const DOCUMENTED_RUNTIME_INJECTED_ORIGINS = new Set([
   new URL(GTAG_SCRIPT_URL).origin,
   SENTRY_INGEST_ORIGIN,
-  GOOGLE_COLLECT_ORIGIN,
+  "https://www.google.com",
 ]);
 
 // The forward check: external origins a head entry loads that the CSP fails to grant.
