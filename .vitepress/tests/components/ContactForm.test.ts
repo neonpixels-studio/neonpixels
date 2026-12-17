@@ -43,6 +43,9 @@ async function fillAndSubmit(
   // than relying on a single $nextTick to happen to cover both the awaited
   // mock and handleSubmit's own continuation.
   await flushPromises();
+  // reportSubmitFailure imports the Sentry SDK on demand and is not awaited by
+  // the component, so wait for that import before assertions on the report.
+  await vi.dynamicImportSettled();
 }
 
 describe("ContactForm", () => {

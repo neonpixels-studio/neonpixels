@@ -7,13 +7,13 @@ const FINGERPRINT_PREFIX = "netlify-forms-status";
 // An allowlist: only a non-2xx response is reported (a lost message the studio
 // should hear about). Everything else is skipped, including timeouts
 // (TimeoutError), offline TypeErrors and unexpected errors, which stay in the
-// console. The exception payload is rebuilt from
-// the status alone, so no field value rides along in the event itself. captureException is a no-op when
-// Sentry was never initialised (dev, no DSN); the try/catch makes sure
-// reporting can never break the form's own error handling. The SDK is imported
-// on demand, so it stays out of the critical load path (perf budget). It is
-// the same chunk start-error-reporting.ts loads, so the initialised client is
-// reused.
+// console. The exception payload is rebuilt from the status alone, so no field
+// value rides along in the event itself.
+// captureException is a no-op when Sentry was never initialised (dev, no DSN);
+// the try/catch makes sure reporting can never break the form's own error
+// handling. The SDK is imported on demand, so it stays out of the critical
+// load path (perf budget). It is the same chunk start-error-reporting.ts
+// loads, so the initialised client is reused.
 export async function reportSubmitFailure(error: unknown): Promise<void> {
   if (!(error instanceof NetlifyFormsStatusError)) {
     return;
