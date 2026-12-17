@@ -6,6 +6,8 @@
 // ContactForm.vue) so the network call is swappable/mockable in tests,
 // matching how loadGoogleAnalytics.ts isolates the one place this codebase
 // talks to an external service.
+import { NetlifyFormsStatusError } from "./NetlifyFormsStatusError";
+
 const FORM_URLENCODED_CONTENT_TYPE = "application/x-www-form-urlencoded";
 const NETLIFY_FORMS_SUBMIT_PATH = "/";
 const FORM_NAME_FIELD = "form-name";
@@ -57,6 +59,6 @@ export async function submitNetlifyForm(
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) {
-    throw new Error(`Netlify Forms submission failed: ${response.status}`);
+    throw new NetlifyFormsStatusError(response.status);
   }
 }

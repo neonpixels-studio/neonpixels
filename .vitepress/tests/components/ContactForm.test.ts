@@ -9,9 +9,16 @@ vi.mock("@theme/forms/submitNetlifyForm", () => ({
   submitNetlifyForm: vi.fn(),
 }));
 
+// The Sentry SDK is the external service; the real reportSubmitFailure wrapper
+// runs against this stub so the filtering and payload shape are under test.
+vi.mock("@sentry/vue", () => ({ captureException: vi.fn() }));
+
+import { captureException } from "@sentry/vue";
 import { submitNetlifyForm } from "@theme/forms/submitNetlifyForm";
+import { NetlifyFormsStatusError } from "@theme/forms/NetlifyFormsStatusError";
 
 const mockedSubmitNetlifyForm = vi.mocked(submitNetlifyForm);
+const mockedCaptureException = vi.mocked(captureException);
 
 async function fillFields(
   wrapper: ReturnType<typeof mount>,
@@ -36,11 +43,15 @@ async function fillAndSubmit(
   // than relying on a single $nextTick to happen to cover both the awaited
   // mock and handleSubmit's own continuation.
   await flushPromises();
+  // reportSubmitFailure imports the Sentry SDK on demand and is not awaited by
+  // the component, so wait for that import before assertions on the report.
+  await vi.dynamicImportSettled();
 }
 
 describe("ContactForm", () => {
   afterEach(() => {
     mockedSubmitNetlifyForm.mockReset();
+    mockedCaptureException.mockReset();
     vi.restoreAllMocks();
   });
 
@@ -193,6 +204,104 @@ describe("ContactForm", () => {
       wrapper.get<HTMLTextAreaElement>("#contact-message").element.value,
     ).toBe("hello");
     wrapper.unmount();
+  });
+
+  describe("Sentry reporting of failed submissions", () => {
+    const VALUES = {
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      message: "a private message body",
+    };
+
+    async function submitRejectingWith(error: unknown) {
+      mockedSubmitNetlifyForm.mockRejectedValue(error);
+      const wrapper = mount(ContactForm);
+      await fillAndSubmit(wrapper, VALUES);
+      return wrapper;
+    }
+
+    function expectNoFieldValueReported() {
+      const [reported, ...rest] = mockedCaptureException.mock.calls[0];
+      const serialized = JSON.stringify([
+        (reported as Error).message,
+        (reported as Error).stack,
+        rest,
+      ]);
+      for (const value of Object.values(VALUES)) {
+        expect(serialized).not.toContain(value);
+      }
+    }
+
+    it("reports a non-2xx failure with the status only, never a field value", async () => {
+      const wrapper = await submitRejectingWith(
+        new NetlifyFormsStatusError(404),
+      );
+
+      expect(mockedCaptureException).toHaveBeenCalledTimes(1);
+      const reported = mockedCaptureException.mock.calls[0][0] as Error;
+      expect(reported.message).toBe("Netlify Forms submission failed: 404");
+      expect(mockedCaptureException.mock.calls[0][1]).toEqual({
+        tags: { netlify_forms_status: "404" },
+        fingerprint: ["netlify-forms-status", "404"],
+      });
+      expectNoFieldValueReported();
+      wrapper.unmount();
+    });
+
+    it("does not report a timeout", async () => {
+      const wrapper = await submitRejectingWith(
+        new DOMException("signal timed out", "TimeoutError"),
+      );
+
+      expect(mockedCaptureException).not.toHaveBeenCalled();
+      expect(wrapper.get('[role="alert"]').text()).toContain("didn't send");
+      wrapper.unmount();
+    });
+
+    it("does not report an offline network failure", async () => {
+      const wrapper = await submitRejectingWith(
+        new TypeError("Failed to fetch"),
+      );
+
+      expect(mockedCaptureException).not.toHaveBeenCalled();
+      wrapper.unmount();
+    });
+
+    it("does not report an unrecognised error", async () => {
+      const wrapper = await submitRejectingWith(new Error("boom"));
+
+      expect(mockedCaptureException).not.toHaveBeenCalled();
+      wrapper.unmount();
+    });
+
+    it("rebuilds the payload from the status so a tainted message cannot leak", async () => {
+      const tainted = new NetlifyFormsStatusError(422);
+      tainted.message = `422 ${VALUES.message}`;
+      const wrapper = await submitRejectingWith(tainted);
+
+      expect(mockedCaptureException).toHaveBeenCalledTimes(1);
+      const reported = mockedCaptureException.mock.calls[0][0] as Error;
+      expect(reported.message).toBe("Netlify Forms submission failed: 422");
+      expectNoFieldValueReported();
+      wrapper.unmount();
+    });
+
+    it("still shows the error when Sentry itself throws", async () => {
+      mockedSubmitNetlifyForm.mockRejectedValue(
+        new NetlifyFormsStatusError(500),
+      );
+      mockedCaptureException.mockImplementation(() => {
+        throw new Error("sentry broke");
+      });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const wrapper = mount(ContactForm);
+
+      await fillAndSubmit(wrapper, VALUES);
+
+      expect(wrapper.get('[role="alert"]').text()).toContain("didn't send");
+      expect(warn).toHaveBeenCalledTimes(1);
+      wrapper.unmount();
+    });
   });
 
   it("never calls the real submission when the honeypot is filled, but still reports success and resets the fields", async () => {

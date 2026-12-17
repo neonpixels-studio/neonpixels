@@ -4,6 +4,7 @@ import {
   submitNetlifyForm,
   type FetchLike,
 } from "@theme/forms/submitNetlifyForm";
+import { NetlifyFormsStatusError } from "@theme/forms/NetlifyFormsStatusError";
 
 // The narrow shape submitNetlifyForm needs from a Response, matching FetchLike's
 // own return type — a fake, not the real global, since the module isolates its
@@ -53,6 +54,16 @@ describe("submitNetlifyForm", () => {
     await expect(
       submitNetlifyForm({ formName: "contact", fields: {} }, fetchImpl),
     ).rejects.toThrow("500");
+  });
+
+  it("throws a NetlifyFormsStatusError carrying the status, which reporting relies on", async () => {
+    const fetchImpl = fakeFetch({ ok: false, status: 500 });
+    const submission = submitNetlifyForm(
+      { formName: "contact", fields: {} },
+      fetchImpl,
+    );
+    await expect(submission).rejects.toBeInstanceOf(NetlifyFormsStatusError);
+    await expect(submission).rejects.toMatchObject({ status: 500 });
   });
 
   it("never lets a field literally named form-name override the real form name", async () => {
