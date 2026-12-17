@@ -85,6 +85,17 @@ const statusMessage = computed(() =>
 );
 const hasError = computed(() => status.value === "error");
 
+// A finished outcome (sent or failed) describes the previous attempt, so it
+// goes away on the first edit. Only the text clears: both live regions stay
+// mounted. Never touches "submitting", so typing mid-request is harmless.
+// resetFields() assigns the refs and calls form.reset(), neither of which
+// fires an input event, so the success message it follows is not cleared.
+function clearFinishedOutcome() {
+  if (status.value === "success" || status.value === "error") {
+    status.value = "idle";
+  }
+}
+
 function resetFields() {
   fields.name = "";
   fields.email = "";
@@ -118,6 +129,10 @@ async function handleSubmit() {
   if (status.value === "submitting") {
     return;
   }
+  // The previous attempt's message must not sit beside this attempt's field
+  // errors: after a success the fields are empty, so a bare submit fails
+  // validation without any edit having cleared the message first.
+  clearFinishedOutcome();
   if (honeypotValue.value) {
     // Report success without actually submitting, so a bot gets no signal
     // that it was caught rather than that the form is simply broken. Also
@@ -184,6 +199,7 @@ async function handleSubmit() {
         :novalidate="isHydrated || undefined"
         :data-netlify-honeypot="HONEYPOT_FIELD_NAME"
         class="flex flex-1 flex-col gap-3 lg:max-w-[620px]"
+        @input="clearFinishedOutcome"
         @submit.prevent="handleSubmit"
       >
         <!-- Required verbatim so Netlify's build-time bot can associate a
