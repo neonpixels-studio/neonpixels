@@ -213,13 +213,29 @@ describe("ContactForm", () => {
       message: "a private message body",
     };
 
+    async function submitRejectingWith(error: unknown) {
+      mockedSubmitNetlifyForm.mockRejectedValue(error);
+      const wrapper = mount(ContactForm);
+      await fillAndSubmit(wrapper, VALUES);
+      return wrapper;
+    }
+
+    function expectNoFieldValueReported() {
+      const [reported, ...rest] = mockedCaptureException.mock.calls[0];
+      const serialized = JSON.stringify([
+        (reported as Error).message,
+        (reported as Error).stack,
+        rest,
+      ]);
+      for (const value of Object.values(VALUES)) {
+        expect(serialized).not.toContain(value);
+      }
+    }
+
     it("reports a non-2xx failure with the status only, never a field value", async () => {
-      mockedSubmitNetlifyForm.mockRejectedValue(
+      const wrapper = await submitRejectingWith(
         new NetlifyFormsStatusError(404),
       );
-      const wrapper = mount(ContactForm);
-
-      await fillAndSubmit(wrapper, VALUES);
 
       expect(mockedCaptureException).toHaveBeenCalledTimes(1);
       const reported = mockedCaptureException.mock.calls[0][0] as Error;
@@ -228,24 +244,14 @@ describe("ContactForm", () => {
         tags: { netlify_forms_status: "404" },
         fingerprint: ["netlify-forms-status", "404"],
       });
-      const serialized = JSON.stringify([
-        reported.message,
-        reported.stack,
-        mockedCaptureException.mock.calls[0].slice(1),
-      ]);
-      for (const value of Object.values(VALUES)) {
-        expect(serialized).not.toContain(value);
-      }
+      expectNoFieldValueReported();
       wrapper.unmount();
     });
 
     it("does not report a timeout", async () => {
-      mockedSubmitNetlifyForm.mockRejectedValue(
+      const wrapper = await submitRejectingWith(
         new DOMException("signal timed out", "TimeoutError"),
       );
-      const wrapper = mount(ContactForm);
-
-      await fillAndSubmit(wrapper, VALUES);
 
       expect(mockedCaptureException).not.toHaveBeenCalled();
       expect(wrapper.get('[role="alert"]').text()).toContain("didn't send");
@@ -253,22 +259,16 @@ describe("ContactForm", () => {
     });
 
     it("does not report an offline network failure", async () => {
-      mockedSubmitNetlifyForm.mockRejectedValue(
+      const wrapper = await submitRejectingWith(
         new TypeError("Failed to fetch"),
       );
-      const wrapper = mount(ContactForm);
-
-      await fillAndSubmit(wrapper, VALUES);
 
       expect(mockedCaptureException).not.toHaveBeenCalled();
       wrapper.unmount();
     });
 
     it("does not report an unrecognised error", async () => {
-      mockedSubmitNetlifyForm.mockRejectedValue(new Error("boom"));
-      const wrapper = mount(ContactForm);
-
-      await fillAndSubmit(wrapper, VALUES);
+      const wrapper = await submitRejectingWith(new Error("boom"));
 
       expect(mockedCaptureException).not.toHaveBeenCalled();
       wrapper.unmount();
@@ -277,13 +277,12 @@ describe("ContactForm", () => {
     it("rebuilds the payload from the status so a tainted message cannot leak", async () => {
       const tainted = new NetlifyFormsStatusError(422);
       tainted.message = `422 ${VALUES.message}`;
-      mockedSubmitNetlifyForm.mockRejectedValue(tainted);
-      const wrapper = mount(ContactForm);
+      const wrapper = await submitRejectingWith(tainted);
 
-      await fillAndSubmit(wrapper, VALUES);
-
+      expect(mockedCaptureException).toHaveBeenCalledTimes(1);
       const reported = mockedCaptureException.mock.calls[0][0] as Error;
       expect(reported.message).toBe("Netlify Forms submission failed: 422");
+      expectNoFieldValueReported();
       wrapper.unmount();
     });
 
