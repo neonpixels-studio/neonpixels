@@ -384,6 +384,7 @@ test.describe("mobile nav menu", () => {
   }
 
   async function gotoHydratedHome(page: Page) {
+    const pageErrors = trackPageErrors(page);
     await stubGtag(page);
     await page.goto("/");
     // The nav and the form share one Vue app, and novalidate is only set
@@ -392,14 +393,14 @@ test.describe("mobile nav menu", () => {
       "novalidate",
       "",
     );
+    return pageErrors;
   }
 
   test("opens with the toggle, shows menu links, and hides desktop links", async ({
     page,
   }) => {
     const cspViolations = await trackCspViolations(page);
-    const pageErrors = trackPageErrors(page);
-    await gotoHydratedHome(page);
+    const pageErrors = await gotoHydratedHome(page);
 
     await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
     await expect(mobileMenu(page)).toBeHidden();
@@ -416,6 +417,10 @@ test.describe("mobile nav menu", () => {
     for (const desktopLink of await desktopLinks(page).all()) {
       await expect(desktopLink).toBeHidden();
     }
+
+    await menuToggle(page).click();
+    await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(mobileMenu(page)).toBeHidden();
     expect(cspViolations).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
@@ -423,8 +428,7 @@ test.describe("mobile nav menu", () => {
   test("following the contact link closes the menu and scrolls to the contact section", async ({
     page,
   }) => {
-    const pageErrors = trackPageErrors(page);
-    await gotoHydratedHome(page);
+    const pageErrors = await gotoHydratedHome(page);
     await expect(page.locator("#contact")).not.toBeInViewport();
 
     await openMenu(page);
@@ -442,8 +446,7 @@ test.describe("mobile nav menu", () => {
   test("Escape closes the menu and returns focus to the toggle", async ({
     page,
   }) => {
-    const pageErrors = trackPageErrors(page);
-    await gotoHydratedHome(page);
+    const pageErrors = await gotoHydratedHome(page);
 
     await openMenu(page);
     // Move focus off the toggle, since a click already focuses it and the
@@ -462,8 +465,7 @@ test.describe("mobile nav menu", () => {
   test("widening the viewport to desktop closes an open menu", async ({
     page,
   }) => {
-    const pageErrors = trackPageErrors(page);
-    await gotoHydratedHome(page);
+    const pageErrors = await gotoHydratedHome(page);
 
     await openMenu(page);
     await page.setViewportSize(DESKTOP_VIEWPORT);
