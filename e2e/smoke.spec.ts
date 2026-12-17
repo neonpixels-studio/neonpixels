@@ -383,6 +383,11 @@ test.describe("mobile nav menu", () => {
     await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
   }
 
+  async function expectMenuClosed(page: Page) {
+    await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(mobileMenu(page)).toBeHidden();
+  }
+
   async function gotoHydratedHome(page: Page) {
     const pageErrors = trackPageErrors(page);
     await stubGtag(page);
@@ -396,14 +401,13 @@ test.describe("mobile nav menu", () => {
     return pageErrors;
   }
 
-  test("opens with the toggle, shows menu links, and hides desktop links", async ({
+  test("toggle opens and closes the menu, showing menu links and hiding desktop links", async ({
     page,
   }) => {
     const cspViolations = await trackCspViolations(page);
     const pageErrors = await gotoHydratedHome(page);
 
-    await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(mobileMenu(page)).toBeHidden();
+    await expectMenuClosed(page);
     await expect(desktopLinks(page).first()).toBeHidden();
 
     await openMenu(page);
@@ -419,8 +423,7 @@ test.describe("mobile nav menu", () => {
     }
 
     await menuToggle(page).click();
-    await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(mobileMenu(page)).toBeHidden();
+    await expectMenuClosed(page);
     expect(cspViolations).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
@@ -478,8 +481,7 @@ test.describe("mobile nav menu", () => {
 
     // Back at phone width the panel must not have been left open.
     await page.setViewportSize(PHONE_VIEWPORT);
-    await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(mobileMenu(page)).toBeHidden();
+    await expectMenuClosed(page);
     expect(pageErrors).toEqual([]);
   });
 });
