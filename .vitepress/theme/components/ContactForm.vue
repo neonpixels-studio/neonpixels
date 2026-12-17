@@ -147,7 +147,7 @@ async function handleSubmit() {
   } catch (error) {
     console.error("Contact form submission failed", error);
     status.value = "error";
-    reportSubmitFailure(error);
+    void reportSubmitFailure(error);
   }
 }
 </script>
