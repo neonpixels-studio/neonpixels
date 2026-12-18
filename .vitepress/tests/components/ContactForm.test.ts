@@ -407,6 +407,81 @@ describe("ContactForm", () => {
     wrapper.unmount();
   });
 
+  describe("stale outcome message", () => {
+    const validValues = {
+      name: "Ada",
+      email: "ada@example.com",
+      message: "hello",
+    };
+
+    it("clears the success message on the first edit after a send, without the reset clearing it first", async () => {
+      mockedSubmitNetlifyForm.mockResolvedValue(undefined);
+      const wrapper = mount(ContactForm);
+      await fillAndSubmit(wrapper, validValues);
+      expect(wrapper.get('[role="status"]').text()).not.toBe("");
+
+      await wrapper.get("#contact-message").setValue("second note");
+
+      expect(wrapper.get('[role="status"]').text()).toBe("");
+      expect(wrapper.get('[role="alert"]').text()).toBe("");
+      wrapper.unmount();
+    });
+
+    it("clears the error message on the first edit after a failure and keeps the alert mounted", async () => {
+      mockedSubmitNetlifyForm.mockRejectedValue(new Error("network down"));
+      const wrapper = mount(ContactForm);
+      await fillAndSubmit(wrapper, validValues);
+      expect(wrapper.get('[role="alert"]').text()).not.toBe("");
+
+      await wrapper.get("#contact-name").setValue("Ada L");
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+      expect(wrapper.get('[role="alert"]').text()).toBe("");
+      wrapper.unmount();
+    });
+
+    it("never shows the success text beside field errors on a second invalid submit", async () => {
+      mockedSubmitNetlifyForm.mockResolvedValue(undefined);
+      const wrapper = mount(ContactForm);
+      await fillAndSubmit(wrapper, validValues);
+      expect(wrapper.get('[role="status"]').text()).not.toBe("");
+
+      await wrapper.get("#contact-email").setValue("not-an-email");
+      await wrapper.get("#contact-message").setValue("second note");
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+
+      expect(wrapper.get("#contact-email-error").text()).not.toBe("");
+      expect(wrapper.get('[role="status"]').text()).toBe("");
+      wrapper.unmount();
+    });
+
+    it("clears the success message when a bare submit after a send fails validation", async () => {
+      mockedSubmitNetlifyForm.mockResolvedValue(undefined);
+      const wrapper = mount(ContactForm);
+      await fillAndSubmit(wrapper, validValues);
+
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+
+      expect(wrapper.get("#contact-email-error").text()).not.toBe("");
+      expect(wrapper.get('[role="status"]').text()).toBe("");
+      wrapper.unmount();
+    });
+
+    it("leaves the sending state alone when the visitor types mid-request", async () => {
+      mockedSubmitNetlifyForm.mockReturnValue(new Promise(() => {}));
+      const wrapper = mount(ContactForm);
+      await fillFields(wrapper, validValues);
+      await wrapper.find("form").trigger("submit");
+
+      await wrapper.get("#contact-message").setValue("more");
+
+      expect(wrapper.get("button").attributes("disabled")).toBeDefined();
+      wrapper.unmount();
+    });
+  });
+
   describe("invalid state", () => {
     it("only disables native validation once hydrated, so the no-JS post stays validated", async () => {
       const wrapper = mount(ContactForm);
