@@ -541,6 +541,7 @@ const EXPECTED_CSP_SOURCES: Record<string, string[]> = {
   "script-src": ["'self'", "https://www.googletagmanager.com"],
   "connect-src": [
     "'self'",
+    "https://www.google.com",
     "https://*.google-analytics.com",
     "https://*.analytics.google.com",
     "https://*.googletagmanager.com",

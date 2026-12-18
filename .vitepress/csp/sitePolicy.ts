@@ -8,13 +8,21 @@ import { SENTRY_DSN, SENTRY_INGEST_ORIGIN } from "../sentry-dsn";
 // googletagmanager.com, and GA4 sends collection beacons to region-scoped
 // *.google-analytics.com / *.analytics.google.com subdomains, hence the
 // wildcards. netlify.test.ts allowlists exactly these three wildcard domains;
-// every other wildcard fails.
+// every other wildcard fails. GA4 also posts to www.google.com/g/collect, an
+// exact origin allowed in connect-src only (the package's analytics option
+// covers it, but the VitePress header writer does not expose that option). This
+// grants only www.google.com; Google Signals / ads beacons (doubleclick, ccTLD
+// hosts) are not covered and would need this policy revisited.
+// @todo Use the @neon-pixels/security analytics option once the VitePress
+// header writer exposes it, and remove GOOGLE_COLLECT_ORIGIN.
 const GOOGLE_TAG_SCRIPT_ORIGIN = "https://www.googletagmanager.com";
 const GOOGLE_ANALYTICS_IMAGE_ORIGINS = [
   "https://*.google-analytics.com",
   "https://*.googletagmanager.com",
 ];
+const GOOGLE_COLLECT_ORIGIN = "https://www.google.com";
 const GOOGLE_ANALYTICS_CONNECT_ORIGINS = [
+  GOOGLE_COLLECT_ORIGIN,
   "https://*.google-analytics.com",
   "https://*.analytics.google.com",
   "https://*.googletagmanager.com",

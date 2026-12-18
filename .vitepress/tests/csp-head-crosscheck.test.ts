@@ -321,9 +321,13 @@ function cspExternalOrigins(directives: CspDirectives) {
 // .vitepress/theme/start-error-reporting.ts) posts error events to it with
 // fetch, and no head entry can name a runtime fetch. Derived from the same DSN
 // the SDK is configured with, and verified below to be granted by connect-src.
+//
+// The third is GA4's www.google.com/g/collect beacon, which gtag.js sends at
+// runtime; it is granted in connect-src only.
 const DOCUMENTED_RUNTIME_INJECTED_ORIGINS = new Set([
   new URL(GTAG_SCRIPT_URL).origin,
   SENTRY_INGEST_ORIGIN,
+  "https://www.google.com",
 ]);
 
 // The forward check: external origins a head entry loads that the CSP fails to grant.
