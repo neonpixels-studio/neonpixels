@@ -74,7 +74,7 @@ jobs:
     # Also guarded by e2e being skipped off main; kept explicit so a later
     # `always()` cannot deploy production from another branch.
     if: github.ref == 'refs/heads/main'
-    uses: neonpixels-studio/packages/.github/workflows/production-deploy.yml@2dccbb05891144b32fd3711ca8b93750ff9b5e6d # 2026-11-25 main
+    uses: neonpixels-studio/packages/.github/workflows/production-deploy.yml@65ce74bd3278bed9355f7d4da731d997550e024f # 2026-11-25 main
     permissions:
       contents: read
       actions: read
