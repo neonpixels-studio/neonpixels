@@ -81,7 +81,7 @@
   },
   "dependencies": {
     "@neon-pixels/consent": "^0.12.0",
-    "@neon-pixels/sentry": "^0.12.0",
+    "@neon-pixels/sentry": "^1.0.0",
     "@sentry/vue": "^11.24.0"
   },
   "engines": {
