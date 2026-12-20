@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -57,5 +60,31 @@ describe("addPageLastModified", () => {
     expect(addPageLastModified([{ url: "other" }], pages)).toEqual([
       { url: "other" },
     ]);
+  });
+});
+
+describe("hashSources", () => {
+  const SOURCE_FILE = "page.md";
+  let rootDir = "";
+
+  function hashContent(content: string) {
+    writeFileSync(join(rootDir, SOURCE_FILE), content);
+    return hashSources(rootDir, [SOURCE_FILE]);
+  }
+
+  beforeEach(() => {
+    rootDir = mkdtempSync(join(tmpdir(), "neonpixels-hash-sources-"));
+  });
+
+  afterEach(() => {
+    rmSync(rootDir, { recursive: true, force: true });
+  });
+
+  it("gives CRLF and LF checkouts the same hash", () => {
+    expect(hashContent("one\r\ntwo\r\n")).toBe(hashContent("one\ntwo\n"));
+  });
+
+  it("changes the hash when the content changes", () => {
+    expect(hashContent("one\n")).not.toBe(hashContent("two\n"));
   });
 });
