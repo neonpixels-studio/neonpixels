@@ -633,6 +633,17 @@ describe("hero font preload", () => {
       expect(sitemap).toContain(`<loc>${canonicalHref(privacyHead)}</loc>`);
     });
 
+    it("lists a committed lastmod for / and /privacy in the sitemap", () => {
+      const sitemap = readFileSync(resolve(buildOutDir, SITEMAP_FILE), "utf8");
+      const entries = sitemap.match(/<url>.*?<\/url>/gs) ?? [];
+      expect(entries).toHaveLength(2);
+      for (const entry of entries) {
+        expect(entry).toMatch(
+          /<lastmod>\d{4}-\d{2}-\d{2}T00:00:00\.000Z<\/lastmod>/,
+        );
+      }
+    });
+
     it("points og:url at the canonical URL", () => {
       expect(metaContent(privacyHead, OG_ATTRIBUTE, "og:url")).toBe(
         canonicalHref(privacyHead),
