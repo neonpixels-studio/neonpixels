@@ -7,8 +7,9 @@ import { resolve } from "node:path";
 // would not move when the visible content does. Each page instead lists the
 // files that make up its content, a committed lastmod, and a hash of those
 // files. The test in tests/seo/pageLastModified.test.ts fails when the hash no
-// longer matches, which forces whoever changes the content to bump both values
-// in the same commit. Nothing here depends on git history or the build clock.
+// longer matches, which prompts whoever changes the content to set a new
+// lastmod and hash in the same commit (the test cannot check that the date was
+// really bumped, so review should). Nothing here depends on git history or the build clock.
 interface PageLastModified {
   urlPaths: string[];
   lastmod: string;
@@ -37,9 +38,16 @@ export const PAGE_LAST_MODIFIED: PageLastModified[] = [
   {
     urlPaths: ["privacy", "privacy.html"],
     lastmod: "2026-12-13",
-    sources: ["privacy.md", ".vitepress/theme/components/PrivacyPolicy.vue"],
+    sources: [
+      "privacy.md",
+      ".vitepress/theme/components/PrivacyPolicy.vue",
+      ".vitepress/theme/data/projects.ts",
+      ".vitepress/theme/data/contact.ts",
+      ".vitepress/theme/analytics/analyticsConsent.ts",
+      ".vitepress/theme/analytics/loadGoogleAnalytics.ts",
+    ],
     sourcesHash:
-      "9140ae4beb47fda9fa060b3d8520770d1c5cd57edd6caf447cf570b534d23190",
+      "79d1719bd60a745e4e48fe0b7e7dc0059e84aef5448c779cf9fed2fc9a20c997",
   },
 ];
 

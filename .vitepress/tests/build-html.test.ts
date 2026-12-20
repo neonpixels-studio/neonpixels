@@ -34,6 +34,7 @@ import {
   readGlobalHeaders,
 } from "../../e2e/support/enforcedCsp";
 import { runAxeOnHtml } from "./utils/axe";
+import { PAGE_LAST_MODIFIED } from "../seo/pageLastModified";
 import { scanBuildOutputForSourceMaps } from "../scan-source-maps";
 import { UPLOAD_VARIABLES } from "../sentry-build";
 
@@ -633,15 +634,17 @@ describe("hero font preload", () => {
       expect(sitemap).toContain(`<loc>${canonicalHref(privacyHead)}</loc>`);
     });
 
-    it("lists a committed lastmod for / and /privacy in the sitemap", () => {
+    it("lists each page's committed lastmod in the sitemap", () => {
       const sitemap = readFileSync(resolve(buildOutDir, SITEMAP_FILE), "utf8");
       const entries = sitemap.match(/<url>.*?<\/url>/gs) ?? [];
-      expect(entries).toHaveLength(2);
-      for (const entry of entries) {
-        expect(entry).toMatch(
-          /<lastmod>\d{4}-\d{2}-\d{2}T00:00:00\.000Z<\/lastmod>/,
-        );
-      }
+      expect(entries).toHaveLength(PAGE_LAST_MODIFIED.length);
+      const expectedLastmods = PAGE_LAST_MODIFIED.map(
+        (page) => `${page.lastmod}T00:00:00.000Z`,
+      );
+      const actualLastmods = entries.map(
+        (entry) => entry.match(/<lastmod>(.*?)<\/lastmod>/)?.[1],
+      );
+      expect(actualLastmods).toEqual(expectedLastmods);
     });
 
     it("points og:url at the canonical URL", () => {
