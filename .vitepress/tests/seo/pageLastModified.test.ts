@@ -14,7 +14,7 @@ const ONE_DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 describe("PAGE_LAST_MODIFIED", () => {
   it.each(PAGE_LAST_MODIFIED)(
-    "keeps $urlPaths lastmod in step with its content files",
+    "keeps $urlPath lastmod in step with its content files",
     (page) => {
       expect(page.lastmod).toMatch(ISO_DATE);
       expect(Date.parse(page.lastmod)).toBeLessThanOrEqual(
@@ -22,7 +22,7 @@ describe("PAGE_LAST_MODIFIED", () => {
       );
       expect(
         hashSources(PROJECT_ROOT, page.sources),
-        `Sources of ${page.urlPaths[0] || "/"} changed: update sourcesHash, and set lastmod to today if the visible content changed`,
+        `Sources of ${page.urlPath || "/"} changed: update sourcesHash, and set lastmod to today if the visible content changed`,
       ).toBe(page.sourcesHash);
     },
   );
@@ -31,13 +31,13 @@ describe("PAGE_LAST_MODIFIED", () => {
 describe("addPageLastModified", () => {
   const pages = [
     {
-      urlPaths: ["", "index.html"],
+      urlPath: "",
       lastmod: "2026-01-02",
       sources: [],
       sourcesHash: "",
     },
     {
-      urlPaths: ["privacy", "privacy.html"],
+      urlPath: "privacy.html",
       lastmod: "2026-03-04",
       sources: [],
       sourcesHash: "",
@@ -47,8 +47,8 @@ describe("addPageLastModified", () => {
   it.each([
     ["", "2026-01-02"],
     ["/", "2026-01-02"],
-    ["privacy", "2026-03-04"],
     ["privacy.html", "2026-03-04"],
+    ["/privacy.html", "2026-03-04"],
   ])("sets lastmod for %j", (url, lastmod) => {
     expect(addPageLastModified([{ url }], pages)).toEqual([{ url, lastmod }]);
   });

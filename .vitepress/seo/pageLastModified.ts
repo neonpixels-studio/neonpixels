@@ -8,10 +8,12 @@ import { resolve } from "node:path";
 // files that make up its content, a committed lastmod, and a hash of those
 // files. The test in tests/seo/pageLastModified.test.ts fails when the hash no
 // longer matches, which prompts whoever touches those files to set a new hash
-// and, when the visible content changed, a new lastmod in the same commit (the test cannot check that the date was
-// really bumped, so review should). Nothing here depends on git history or the build clock.
+// and, when the visible content changed, a new lastmod in the same commit (the
+// test cannot check that the date was really bumped, so review should).
+// Nothing here depends on git history or the build clock.
 interface PageLastModified {
-  urlPaths: string[];
+  // Path as VitePress lists it in the sitemap: "" for home, "privacy.html" otherwise.
+  urlPath: string;
   lastmod: string;
   sources: string[];
   sourcesHash: string;
@@ -19,7 +21,7 @@ interface PageLastModified {
 
 export const PAGE_LAST_MODIFIED: PageLastModified[] = [
   {
-    urlPaths: ["", "index.html"],
+    urlPath: "",
     lastmod: "2026-12-18",
     sources: [
       "index.md",
@@ -36,7 +38,7 @@ export const PAGE_LAST_MODIFIED: PageLastModified[] = [
       "fde23a55c1ddf7e6d23ed7f4a3ecbcf6565d03e0f24ee938335f055945731952",
   },
   {
-    urlPaths: ["privacy", "privacy.html"],
+    urlPath: "privacy.html",
     lastmod: "2026-12-13",
     sources: [
       "privacy.md",
@@ -71,8 +73,8 @@ export function addPageLastModified<Item extends { url: string }>(
   pages: PageLastModified[] = PAGE_LAST_MODIFIED,
 ) {
   return items.map((item) => {
-    const page = pages.find((candidate) =>
-      candidate.urlPaths.includes(stripSlashes(item.url)),
+    const page = pages.find(
+      (candidate) => candidate.urlPath === stripSlashes(item.url),
     );
     return page ? { ...item, lastmod: page.lastmod } : item;
   });

@@ -640,7 +640,7 @@ describe("hero font preload", () => {
       expect(entries).toHaveLength(PAGE_LAST_MODIFIED.length);
       const expectedLastmods = Object.fromEntries(
         PAGE_LAST_MODIFIED.map((page) => [
-          `https://neonpixels.dev/${page.urlPaths[0]}`,
+          `${SITE_ORIGIN_URL}/${page.urlPath}`,
           `${page.lastmod}T00:00:00.000Z`,
         ]),
       );
