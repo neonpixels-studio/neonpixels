@@ -9,10 +9,17 @@ import { SENTRY_INGEST_ORIGIN } from "../.vitepress/sentry-dsn.ts";
 
 const GTAG_URL_PATTERN = "https://www.googletagmanager.com/gtag/js**";
 const CONSENT_STORAGE_KEY = "neonpixels:analytics-consent";
-// Chromium and WebKit log the 404 navigation itself as a console error;
-// Firefox logs nothing for it.
-const DOCUMENT_404_CONSOLE_ERRORS_FIREFOX = 0;
-const DOCUMENT_404_CONSOLE_ERRORS_OTHER = 1;
+// Chromium and WebKit log each failed request (the 404 navigation, the 500
+// form POST) as a console error; Firefox logs nothing for it.
+const FAILED_REQUEST_CONSOLE_ERRORS_FIREFOX = 0;
+const FAILED_REQUEST_CONSOLE_ERRORS_OTHER = 1;
+
+function expectedFailedRequestConsoleErrors(browserName: string) {
+  if (browserName === "firefox") {
+    return FAILED_REQUEST_CONSOLE_ERRORS_FIREFOX;
+  }
+  return FAILED_REQUEST_CONSOLE_ERRORS_OTHER;
+}
 const GTAG_STUB = "window.__gtagStubLoaded = true;";
 
 const SENTRY_INGEST_PATTERN = `${SENTRY_INGEST_ORIGIN}/**`;
@@ -212,6 +219,7 @@ test.describe("contact form", () => {
 test.describe("contact form server error", () => {
   test("a 500 shows the alert, keeps the fields, and a retry succeeds", async ({
     page,
+    browserName,
   }) => {
     const cspViolations = await trackCspViolations(page);
     const pageErrors = trackPageErrors(page);
@@ -256,8 +264,11 @@ test.describe("contact form server error", () => {
     expect(cspViolations).toEqual([]);
     // A failed submit logs the component's error, plus a failed-resource line
     // in Chromium and WebKit only. Anything else is a bug.
-    const { otherErrors: unexpectedErrors } =
+    const { resourceFailures, otherErrors: unexpectedErrors } =
       partitionResourceFailures(pageErrors);
+    expect(resourceFailures).toHaveLength(
+      expectedFailedRequestConsoleErrors(browserName),
+    );
     expect(unexpectedErrors).toHaveLength(1);
     expect(unexpectedErrors[0]).toContain("Contact form submission failed");
   });
@@ -359,9 +370,7 @@ test.describe("404 page", () => {
       partitionResourceFailures(pageErrors);
     expect(otherErrors).toEqual([]);
     expect(resourceFailures).toHaveLength(
-      browserName === "firefox"
-        ? DOCUMENT_404_CONSOLE_ERRORS_FIREFOX
-        : DOCUMENT_404_CONSOLE_ERRORS_OTHER,
+      expectedFailedRequestConsoleErrors(browserName),
     );
     for (const failure of resourceFailures) {
       expect(failure).toContain("404");
