@@ -118,7 +118,8 @@ describe("weekly-production-deploy.yml", () => {
     expect(e2eJob).toMatch(
       /run: npx playwright install --with-deps chromium webkit firefox\s*$/m,
     );
-    expect(e2eJob).toMatch(/^\s+E2E_ENGINES: chromium,webkit,firefox\s*$/m);
+    const e2eStep = e2eJob.split("- name: E2E\n")[1]?.split(/\n\s+- name:/)[0];
+    expect(e2eStep).toMatch(/^\s+E2E_ENGINES: chromium,webkit,firefox\s*$/m);
   });
 
   it("gives the e2e job room for three engines", () => {

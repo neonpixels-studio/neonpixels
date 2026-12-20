@@ -155,7 +155,7 @@ describe("ci.yml e2e job", () => {
   });
 
   it("does not select other engines, so pull requests run chromium only", () => {
-    expect(e2eJob()).not.toMatch(/webkit|firefox|E2E_ENGINES/);
+    expect(WORKFLOW).not.toMatch(/webkit|firefox|E2E_ENGINES/);
   });
 });
 

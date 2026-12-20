@@ -116,7 +116,7 @@ instead. GitHub disables scheduled workflows after 60 days without repository
 activity; re-enable it from the Actions tab if that happens.
 
 The workflow keeps its own `e2e` browser gate (build plus Playwright in Chromium, WebKit and
-Firefox, with a 30 minute timeout), and its
+Firefox), and its
 `deploy` job `needs` it. The deploy itself is the shared reusable workflow
 `production-deploy.yml` from [`neonpixels-studio/packages`](https://github.com/neonpixels-studio/packages),
 which runs the `np-should-deploy` and `np-verify-netlify-deploy` bins from

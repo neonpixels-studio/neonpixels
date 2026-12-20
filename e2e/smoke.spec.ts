@@ -22,10 +22,6 @@ const FAILED_REQUEST_CONSOLE_ERRORS: Record<E2eEngine, number> = {
   firefox: 0,
 };
 
-function expectedFailedRequestConsoleErrors(browserName: E2eEngine) {
-  return FAILED_REQUEST_CONSOLE_ERRORS[browserName];
-}
-
 // How long a started SDK gets to send something it should not.
 const SENTRY_SETTLE_MS = 1000;
 const SENTRY_THROW_SCRIPT_PATH = "/e2e-sentry-throw.js";
@@ -270,10 +266,10 @@ test.describe("contact form server error", () => {
     const { resourceFailures, otherErrors: unexpectedErrors } =
       partitionResourceFailures(pageErrors);
     expect(resourceFailures).toHaveLength(
-      expectedFailedRequestConsoleErrors(browserName),
+      FAILED_REQUEST_CONSOLE_ERRORS[browserName],
     );
     for (const failure of resourceFailures) {
-      expect(failure).toContain("500");
+      expect(failure).toMatch(/status of 500\b/);
     }
     expect(unexpectedErrors).toHaveLength(1);
     expect(unexpectedErrors[0]).toContain("Contact form submission failed");
@@ -376,10 +372,10 @@ test.describe("404 page", () => {
       partitionResourceFailures(pageErrors);
     expect(otherErrors).toEqual([]);
     expect(resourceFailures).toHaveLength(
-      expectedFailedRequestConsoleErrors(browserName),
+      FAILED_REQUEST_CONSOLE_ERRORS[browserName],
     );
     for (const failure of resourceFailures) {
-      expect(failure).toContain("404");
+      expect(failure).toMatch(/status of 404\b/);
     }
   });
 });
