@@ -19,7 +19,8 @@
     "lint:fix": "prettier --write . && eslint . --fix && fallow fix --yes",
     "prepare": "husky",
     "lighthouse": "lhci autorun",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:google-tag": "playwright test -c playwright.live.config.ts"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",

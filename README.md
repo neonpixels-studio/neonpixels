@@ -57,6 +57,17 @@ nothing leaves the machine. The server points the policy's report endpoint at it
 CSP violation fails the run without a report reaching Sentry.
 The server listens on port 4321; set `E2E_PORT` to change it.
 
+`npm run e2e:google-tag` is a separate, scheduled check (config `playwright.live.config.ts`, spec
+`e2e-live/googleTag.live.ts`; `npm run e2e` never runs it). It accepts the consent banner and loads the
+**real** `gtag.js` from Google under the same enforced policy, then fails if the loader does not answer, the tag
+does not start, no measurement request is made, or any CSP violation is raised. Measurement requests (any
+Google host, path containing `/collect`) are answered locally, so nothing reaches the real GA4 property; a
+beacon the policy blocks is never answered, so it fails the test. The
+`google-tag-check` workflow runs it on Mondays and on `workflow_dispatch`, kept out of the deploy-gating e2e
+job so a Google outage cannot block a deploy. A failed scheduled run opens one `google-tag-check` issue (closed
+when a later run passes), like the other scheduled checks. It needs network access to Google; locally,
+run `npm run build` first.
+
 ## Tooling config
 
 Prettier, TypeScript, ESLint, Vitest, Playwright, and fallow settings come from the
