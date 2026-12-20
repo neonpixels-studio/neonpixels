@@ -7,8 +7,8 @@ import { resolve } from "node:path";
 // would not move when the visible content does. Each page instead lists the
 // files that make up its content, a committed lastmod, and a hash of those
 // files. The test in tests/seo/pageLastModified.test.ts fails when the hash no
-// longer matches, which prompts whoever changes the content to set a new
-// lastmod and hash in the same commit (the test cannot check that the date was
+// longer matches, which prompts whoever touches those files to set a new hash
+// and, when the visible content changed, a new lastmod in the same commit (the test cannot check that the date was
 // really bumped, so review should). Nothing here depends on git history or the build clock.
 interface PageLastModified {
   urlPaths: string[];

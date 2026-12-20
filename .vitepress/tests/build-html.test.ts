@@ -638,11 +638,17 @@ describe("hero font preload", () => {
       const sitemap = readFileSync(resolve(buildOutDir, SITEMAP_FILE), "utf8");
       const entries = sitemap.match(/<url>.*?<\/url>/gs) ?? [];
       expect(entries).toHaveLength(PAGE_LAST_MODIFIED.length);
-      const expectedLastmods = PAGE_LAST_MODIFIED.map(
-        (page) => `${page.lastmod}T00:00:00.000Z`,
+      const expectedLastmods = Object.fromEntries(
+        PAGE_LAST_MODIFIED.map((page) => [
+          `https://neonpixels.dev/${page.urlPaths[0]}`,
+          `${page.lastmod}T00:00:00.000Z`,
+        ]),
       );
-      const actualLastmods = entries.map(
-        (entry) => entry.match(/<lastmod>(.*?)<\/lastmod>/)?.[1],
+      const actualLastmods = Object.fromEntries(
+        entries.map((entry) => [
+          entry.match(/<loc>(.*?)<\/loc>/)?.[1],
+          entry.match(/<lastmod>(.*?)<\/lastmod>/)?.[1],
+        ]),
       );
       expect(actualLastmods).toEqual(expectedLastmods);
     });

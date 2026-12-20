@@ -10,15 +10,19 @@ import {
 
 const PROJECT_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ONE_DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 describe("PAGE_LAST_MODIFIED", () => {
   it.each(PAGE_LAST_MODIFIED)(
     "keeps $urlPaths lastmod in step with its content files",
     (page) => {
       expect(page.lastmod).toMatch(ISO_DATE);
+      expect(Date.parse(page.lastmod)).toBeLessThanOrEqual(
+        Date.now() + ONE_DAY_IN_MILLISECONDS,
+      );
       expect(
         hashSources(PROJECT_ROOT, page.sources),
-        `Content of ${page.urlPaths[0] || "/"} changed: set lastmod to today and sourcesHash to the new hash`,
+        `Sources of ${page.urlPaths[0] || "/"} changed: update sourcesHash, and set lastmod to today if the visible content changed`,
       ).toBe(page.sourcesHash);
     },
   );
