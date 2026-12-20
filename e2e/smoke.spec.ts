@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { loadServedHeaders } from "./support/enforcedCsp.ts";
 import { trackCspViolations } from "./support/cspViolations.ts";
 import {
-  isBrowserResourceFailure,
   partitionResourceFailures,
   trackPageErrors,
 } from "./support/pageErrors.ts";
@@ -10,9 +9,10 @@ import { SENTRY_INGEST_ORIGIN } from "../.vitepress/sentry-dsn.ts";
 
 const GTAG_URL_PATTERN = "https://www.googletagmanager.com/gtag/js**";
 const CONSENT_STORAGE_KEY = "neonpixels:analytics-consent";
-// Chromium and WebKit log the 404 navigation itself as a console error and
-// Firefox logs nothing, so the 404 page may carry at most this one entry.
-const MAX_DOCUMENT_404_CONSOLE_ERRORS = 1;
+// Chromium and WebKit log the 404 navigation itself as a console error;
+// Firefox logs nothing for it.
+const DOCUMENT_404_CONSOLE_ERRORS_FIREFOX = 0;
+const DOCUMENT_404_CONSOLE_ERRORS_OTHER = 1;
 const GTAG_STUB = "window.__gtagStubLoaded = true;";
 
 const SENTRY_INGEST_PATTERN = `${SENTRY_INGEST_ORIGIN}/**`;
@@ -256,9 +256,8 @@ test.describe("contact form server error", () => {
     expect(cspViolations).toEqual([]);
     // A failed submit logs the component's error, plus a failed-resource line
     // in Chromium and WebKit only. Anything else is a bug.
-    const unexpectedErrors = pageErrors.filter(
-      (message) => !isBrowserResourceFailure(message),
-    );
+    const { otherErrors: unexpectedErrors } =
+      partitionResourceFailures(pageErrors);
     expect(unexpectedErrors).toHaveLength(1);
     expect(unexpectedErrors[0]).toContain("Contact form submission failed");
   });
@@ -343,6 +342,7 @@ test.describe("privacy page", () => {
 test.describe("404 page", () => {
   test("serves NotFound with a 404 status, hydrates, and echoes the path", async ({
     page,
+    browserName,
   }) => {
     const cspViolations = await trackCspViolations(page);
     const pageErrors = trackPageErrors(page);
@@ -358,8 +358,10 @@ test.describe("404 page", () => {
     const { resourceFailures, otherErrors } =
       partitionResourceFailures(pageErrors);
     expect(otherErrors).toEqual([]);
-    expect(resourceFailures.length).toBeLessThanOrEqual(
-      MAX_DOCUMENT_404_CONSOLE_ERRORS,
+    expect(resourceFailures).toHaveLength(
+      browserName === "firefox"
+        ? DOCUMENT_404_CONSOLE_ERRORS_FIREFOX
+        : DOCUMENT_404_CONSOLE_ERRORS_OTHER,
     );
     for (const failure of resourceFailures) {
       expect(failure).toContain("404");

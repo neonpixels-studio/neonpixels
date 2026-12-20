@@ -27,7 +27,7 @@ export function readE2eEngines(rawEngines = process.env[E2E_ENGINES_ENV]) {
   const unknown = names.filter((name) => !isEngine(name));
   if (unknown.length > 0) {
     throw new Error(
-      `${E2E_ENGINES_ENV} has unknown engine(s): ${unknown.join(", ")}. Use any of: ${Object.keys(ENGINE_DEVICES).join(", ")}`,
+      `${E2E_ENGINES_ENV} has unknown engine(s): ${unknown.map((name) => JSON.stringify(name)).join(", ")}. Use any of: ${Object.keys(ENGINE_DEVICES).join(", ")}`,
     );
   }
   return [...new Set(names)] as E2eEngine[];

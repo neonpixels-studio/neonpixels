@@ -26,7 +26,8 @@ jobs:
     # A manual run from another branch must not deploy production.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Three engines run one after another, each against the same build.
+    # Three engine projects share the job's workers, so allow more than the
+    # single-engine 20 minutes.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

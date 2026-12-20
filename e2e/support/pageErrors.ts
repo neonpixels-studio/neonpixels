@@ -20,7 +20,7 @@ export function trackPageErrors(page: Page) {
 // WebKit appends the URL); Firefox logs none. The prefix is the shared part.
 const RESOURCE_FAILURE_PREFIX = "Failed to load resource";
 
-export function isBrowserResourceFailure(message: string) {
+function isBrowserResourceFailure(message: string) {
   return message.startsWith(RESOURCE_FAILURE_PREFIX);
 }
 
