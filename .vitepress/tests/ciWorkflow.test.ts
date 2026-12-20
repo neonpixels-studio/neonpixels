@@ -153,6 +153,10 @@ describe("ci.yml e2e job", () => {
   it("installs only chromium", () => {
     expect(e2eJob()).toMatch(/playwright install --with-deps chromium\s*$/m);
   });
+
+  it("does not select other engines, so pull requests run chromium only", () => {
+    expect(e2eJob()).not.toMatch(/webkit|firefox|E2E_ENGINES/);
+  });
 });
 
 describe("ci.yml fallow audit", () => {

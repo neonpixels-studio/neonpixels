@@ -1,15 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import { loadServedHeaders } from "./support/enforcedCsp.ts";
 import { trackCspViolations } from "./support/cspViolations.ts";
-import { trackPageErrors } from "./support/pageErrors.ts";
+import {
+  isBrowserResourceFailure,
+  partitionResourceFailures,
+  trackPageErrors,
+} from "./support/pageErrors.ts";
 import { SENTRY_INGEST_ORIGIN } from "../.vitepress/sentry-dsn.ts";
 
 const GTAG_URL_PATTERN = "https://www.googletagmanager.com/gtag/js**";
 const CONSENT_STORAGE_KEY = "neonpixels:analytics-consent";
-// Chromium logs the 404 navigation itself as a console error; it is the one
-// expected entry on the 404 page.
-const DOCUMENT_404_CONSOLE_ERROR =
-  "Failed to load resource: the server responded with a status of 404 (Not Found)";
+// Chromium and WebKit log the 404 navigation itself as a console error and
+// Firefox logs nothing, so the 404 page may carry at most this one entry.
+const MAX_DOCUMENT_404_CONSOLE_ERRORS = 1;
 const GTAG_STUB = "window.__gtagStubLoaded = true;";
 
 const SENTRY_INGEST_PATTERN = `${SENTRY_INGEST_ORIGIN}/**`;
@@ -251,10 +254,10 @@ test.describe("contact form server error", () => {
     expect(formPosts[1]).toContain("email=dev%40example.com");
     expect(formPosts[1]).toContain("message=Hello+from+the+smoke+test");
     expect(cspViolations).toEqual([]);
-    // A failed submit yields two expected console errors: the browser's own
-    // failed-resource line and the component's log. Anything else is a bug.
+    // A failed submit logs the component's error, plus a failed-resource line
+    // in Chromium and WebKit only. Anything else is a bug.
     const unexpectedErrors = pageErrors.filter(
-      (message) => !message.includes("Failed to load resource"),
+      (message) => !isBrowserResourceFailure(message),
     );
     expect(unexpectedErrors).toHaveLength(1);
     expect(unexpectedErrors[0]).toContain("Contact form submission failed");
@@ -352,7 +355,15 @@ test.describe("404 page", () => {
     await expect(page.locator("main")).toContainText("cat /does-not-exist");
     await page.waitForLoadState("networkidle");
     expect(cspViolations).toEqual([]);
-    expect(pageErrors).toEqual([DOCUMENT_404_CONSOLE_ERROR]);
+    const { resourceFailures, otherErrors } =
+      partitionResourceFailures(pageErrors);
+    expect(otherErrors).toEqual([]);
+    expect(resourceFailures.length).toBeLessThanOrEqual(
+      MAX_DOCUMENT_404_CONSOLE_ERRORS,
+    );
+    for (const failure of resourceFailures) {
+      expect(failure).toContain("404");
+    }
   });
 });
 
