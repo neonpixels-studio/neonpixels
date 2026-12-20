@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { E2eEngine } from "./support/engines.ts";
 import { loadServedHeaders } from "./support/enforcedCsp.ts";
 import { trackCspViolations } from "./support/cspViolations.ts";
 import {
@@ -9,20 +10,22 @@ import { SENTRY_INGEST_ORIGIN } from "../.vitepress/sentry-dsn.ts";
 
 const GTAG_URL_PATTERN = "https://www.googletagmanager.com/gtag/js**";
 const CONSENT_STORAGE_KEY = "neonpixels:analytics-consent";
-// Chromium and WebKit log each failed request (the 404 navigation, the 500
-// form POST) as a console error; Firefox logs nothing for it.
-const FAILED_REQUEST_CONSOLE_ERRORS_FIREFOX = 0;
-const FAILED_REQUEST_CONSOLE_ERRORS_OTHER = 1;
-
-function expectedFailedRequestConsoleErrors(browserName: string) {
-  if (browserName === "firefox") {
-    return FAILED_REQUEST_CONSOLE_ERRORS_FIREFOX;
-  }
-  return FAILED_REQUEST_CONSOLE_ERRORS_OTHER;
-}
 const GTAG_STUB = "window.__gtagStubLoaded = true;";
 
 const SENTRY_INGEST_PATTERN = `${SENTRY_INGEST_ORIGIN}/**`;
+
+// Chromium and WebKit log each failed request (the 404 navigation, the 500
+// form POST) as a console error; Firefox logs nothing for it.
+const FAILED_REQUEST_CONSOLE_ERRORS: Record<E2eEngine, number> = {
+  chromium: 1,
+  webkit: 1,
+  firefox: 0,
+};
+
+function expectedFailedRequestConsoleErrors(browserName: E2eEngine) {
+  return FAILED_REQUEST_CONSOLE_ERRORS[browserName];
+}
+
 // How long a started SDK gets to send something it should not.
 const SENTRY_SETTLE_MS = 1000;
 const SENTRY_THROW_SCRIPT_PATH = "/e2e-sentry-throw.js";
@@ -269,6 +272,9 @@ test.describe("contact form server error", () => {
     expect(resourceFailures).toHaveLength(
       expectedFailedRequestConsoleErrors(browserName),
     );
+    for (const failure of resourceFailures) {
+      expect(failure).toContain("500");
+    }
     expect(unexpectedErrors).toHaveLength(1);
     expect(unexpectedErrors[0]).toContain("Contact form submission failed");
   });
