@@ -6,6 +6,7 @@ import { writeSiteHeaders } from "./csp/writeSiteHeaders";
 import { writeFontPreloadLink } from "./fonts/writeFontPreloadLink";
 import { getNoindexHeaderLines } from "./robots/getNoindexHeaderLines";
 import { buildNotFoundHead, buildPageSeoHead } from "./seo/buildPageSeoHead";
+import { addPageLastModified } from "./seo/pageLastModified";
 import { assertBuildOutputHasNoSourceMaps } from "./scan-source-maps";
 import {
   UPLOAD_SKIPPED_MESSAGE,
@@ -120,6 +121,7 @@ export default defineConfig({
   srcExclude: ["README.md", "_claude-*.md", "_scratch.md", "export/**"],
   sitemap: {
     hostname: SITE_URL,
+    transformItems: (items) => addPageLastModified(items),
   },
   head: [
     // Google Analytics is intentionally not declared here — it's injected at
