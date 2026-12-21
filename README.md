@@ -65,7 +65,7 @@ Google host, path containing `/collect`) are answered locally, so nothing reache
 beacon the policy blocks is never answered, so it fails the test. The
 `google-tag-check` workflow runs it on Mondays and on `workflow_dispatch`, kept out of the deploy-gating e2e
 job so a Google outage cannot block a deploy. A failed scheduled run opens one `google-tag-check` issue (closed
-when a later run passes), like the other scheduled checks. It needs network access to Google; locally,
+when a later scheduled run passes), like the other scheduled checks. It needs network access to Google; locally,
 run `npm run build` first.
 
 ## Tooling config

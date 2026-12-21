@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import liveConfig from "../../../playwright.live.config.ts";
@@ -87,8 +87,15 @@ describe("the live Google Tag check is separate from the deploy-gating e2e", () 
   it("is not reachable from the main config's testDir and testMatch", () => {
     expect(mainConfig.testDir).toBe("./e2e");
     expect(mainConfig.testMatch).toBe("**/*.spec.ts");
-    expect(LIVE_SPEC.startsWith("e2e/")).toBe(false);
-    expect(LIVE_SPEC.endsWith(".spec.ts")).toBe(false);
+    const liveFiles = readdirSync(resolve(ROOT, "e2e-live"), {
+      recursive: true,
+    }).map(String);
+    const mainFiles = readdirSync(resolve(ROOT, "e2e"), {
+      recursive: true,
+    }).map(String);
+    expect(liveFiles.length).toBeGreaterThan(0);
+    expect(liveFiles.some((file) => file.endsWith(".spec.ts"))).toBe(false);
+    expect(mainFiles.some((file) => file.endsWith(".live.ts"))).toBe(false);
   });
 
   it("is not run by npm run e2e, ci.yml, or the weekly production deploy", () => {

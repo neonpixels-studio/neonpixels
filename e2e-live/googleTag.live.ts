@@ -6,10 +6,13 @@ import { GA_MEASUREMENT_ID } from "../.vitepress/theme/analytics/loadGoogleAnaly
 const GTAG_LOADER_PREFIX = "https://www.googletagmanager.com/gtag/js";
 const COLLECT_PATH_FRAGMENT = "/collect";
 const GOOGLE_HOST_PATTERN =
-  /(^|\.)(google-analytics\.com|analytics\.google\.com|googletagmanager\.com|google\.com)$/;
+  /(^|\.)(google-analytics\.com|doubleclick\.net|analytics\.google\.com|googletagmanager\.com|google\.com)$/;
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
 const MEASUREMENT_TIMEOUT_MS = 20_000;
+// Three sequential polls plus navigation must fit, so a slow Google reports its
+// own message instead of Playwright's generic test timeout.
+const TEST_TIMEOUT_MS = 90_000;
 
 function isMeasurementRequest(url: URL) {
   return (
@@ -66,12 +69,46 @@ function hasGoogleTagRuntime(page: Page) {
   );
 }
 
+function describeObservations(observations: {
+  loaderFailures: string[];
+  cspViolations: string[];
+  measurementRequests: string[];
+}) {
+  return [
+    `loader failures: ${observations.loaderFailures.join(", ") || "none"}`,
+    `CSP violations: ${observations.cspViolations.join(" | ") || "none"}`,
+    `measurement requests answered: ${observations.measurementRequests.length}`,
+  ].join("\n");
+}
+
+// A poll's own message is fixed when the poll starts, before anything has been
+// observed; this adds what was seen by the time it gave up.
+async function withObservations(
+  check: () => Promise<void>,
+  describe: () => string,
+) {
+  try {
+    await check();
+  } catch (error) {
+    throw new Error(`${(error as Error).message}\n${describe()}`, {
+      cause: error,
+    });
+  }
+}
+
 test("the real Google Tag runs under the enforced CSP", async ({ page }) => {
+  test.setTimeout(TEST_TIMEOUT_MS);
   const cspViolations = await trackCspViolations(page);
   const pageErrors = trackPageErrors(page);
   const loaderStatuses = trackLoaderResponses(page);
   const loaderFailures = trackFailedLoaderRequests(page);
   const measurementRequests = await interceptMeasurementRequests(page);
+  const describe = () =>
+    describeObservations({
+      loaderFailures,
+      cspViolations,
+      measurementRequests,
+    });
 
   await page.goto("/");
   await page
@@ -79,24 +116,26 @@ test("the real Google Tag runs under the enforced CSP", async ({ page }) => {
     .getByRole("button", { name: "Accept" })
     .click();
 
-  await expect
-    .poll(() => loaderStatuses, {
-      message: `gtag.js never answered (failed: ${loaderFailures.join(", ") || "none"}, CSP: ${cspViolations.join(" | ") || "none"})`,
-      timeout: MEASUREMENT_TIMEOUT_MS,
-    })
-    .toContain(HTTP_OK);
-  await expect
-    .poll(() => hasGoogleTagRuntime(page), {
-      message: "gtag.js loaded but did not start for the measurement id",
-      timeout: MEASUREMENT_TIMEOUT_MS,
-    })
-    .toBe(true);
-  await expect
-    .poll(() => measurementRequests.length, {
-      message: "no measurement request reached the network layer",
-      timeout: MEASUREMENT_TIMEOUT_MS,
-    })
-    .toBeGreaterThan(0);
+  await withObservations(async () => {
+    await expect
+      .poll(() => loaderStatuses, {
+        message: "gtag.js never answered",
+        timeout: MEASUREMENT_TIMEOUT_MS,
+      })
+      .toContain(HTTP_OK);
+    await expect
+      .poll(() => hasGoogleTagRuntime(page), {
+        message: "gtag.js loaded but did not start for the measurement id",
+        timeout: MEASUREMENT_TIMEOUT_MS,
+      })
+      .toBe(true);
+    await expect
+      .poll(() => measurementRequests.length, {
+        message: "no measurement request reached the network layer",
+        timeout: MEASUREMENT_TIMEOUT_MS,
+      })
+      .toBeGreaterThan(0);
+  }, describe);
   await page.waitForLoadState("networkidle");
 
   expect(cspViolations).toEqual([]);
