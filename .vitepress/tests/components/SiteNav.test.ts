@@ -72,6 +72,10 @@ describe("SiteNav mobile menu", () => {
   it("closes on a pointer press outside the nav without moving focus to the toggle", async () => {
     const wrapper = mountNav();
     await wrapper.get(MENU_TOGGLE_SELECTOR).trigger("click");
+    const focusSpy = vi.spyOn(
+      wrapper.get<HTMLButtonElement>(MENU_TOGGLE_SELECTOR).element,
+      "focus",
+    );
     const outside = document.createElement("div");
     document.body.append(outside);
     outside.dispatchEvent(new Event("pointerdown", { bubbles: true }));
@@ -79,9 +83,7 @@ describe("SiteNav mobile menu", () => {
     outside.remove();
 
     expect(wrapper.find(MOBILE_MENU_SELECTOR).exists()).toBe(false);
-    expect(document.activeElement).not.toBe(
-      wrapper.get(MENU_TOGGLE_SELECTOR).element,
-    );
+    expect(focusSpy).not.toHaveBeenCalled();
   });
 
   it("stays open on a pointer press inside the panel", async () => {
@@ -106,13 +108,22 @@ describe("SiteNav mobile menu", () => {
     expect(wrapper.find(MOBILE_MENU_SELECTOR).exists()).toBe(false);
   });
 
-  it("stops listening for outside presses once unmounted", async () => {
+  it("stops listening for outside presses once unmounted", () => {
+    const addSpy = vi.spyOn(document, "addEventListener");
     const removeSpy = vi.spyOn(document, "removeEventListener");
-    const wrapper = mountNav();
-    wrapper.unmount();
+    try {
+      const wrapper = mountNav();
+      const registeredHandler = addSpy.mock.calls.find(
+        ([eventName]) => eventName === "pointerdown",
+      )?.[1];
+      wrapper.unmount();
 
-    expect(removeSpy).toHaveBeenCalledWith("pointerdown", expect.any(Function));
-    removeSpy.mockRestore();
+      expect(registeredHandler).toBeTypeOf("function");
+      expect(removeSpy).toHaveBeenCalledWith("pointerdown", registeredHandler);
+    } finally {
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+    }
   });
 
   it("keeps the desktop links visible only from the md breakpoint up", () => {
