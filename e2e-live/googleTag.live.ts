@@ -52,7 +52,9 @@ function trackFailedLoaderRequests(page: Page) {
   const failures: string[] = [];
   page.on("requestfailed", (request: Request) => {
     if (request.url().startsWith(GTAG_LOADER_PREFIX)) {
-      failures.push(`${request.url()} ${request.failure()?.errorText}`);
+      failures.push(
+        `${request.url()} ${request.failure()?.errorText ?? "unknown error"}`,
+      );
     }
   });
   return failures;
@@ -70,13 +72,17 @@ function hasGoogleTagRuntime(page: Page) {
 }
 
 function describeObservations(observations: {
+  loaderStatuses: number[];
+  pageErrors: string[];
   loaderFailures: string[];
   cspViolations: string[];
   measurementRequests: string[];
 }) {
   return [
+    `loader statuses: ${observations.loaderStatuses.join(", ") || "none"}`,
     `loader failures: ${observations.loaderFailures.join(", ") || "none"}`,
     `CSP violations: ${observations.cspViolations.join(" | ") || "none"}`,
+    `page errors: ${observations.pageErrors.join(" | ") || "none"}`,
     `measurement requests answered: ${observations.measurementRequests.length}`,
   ].join("\n");
 }

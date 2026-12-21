@@ -1,6 +1,6 @@
 // Hand-written declaration for google-tag-check-issue.cjs, which stays plain
 // CommonJS because actions/github-script require()s it at runtime; the types
-// exist only for google-tag-check-issue.test.ts.
+// exist only for googleTagCheckIssue.test.ts.
 export type TrackedIssueOrPullRequest = {
   number: number;
   body?: string | null;
