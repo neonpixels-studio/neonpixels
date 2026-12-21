@@ -7,9 +7,17 @@ import { GA_MEASUREMENT_ID } from "@theme/analytics/loadGoogleAnalytics";
 import { STUDIO_EMAIL, STUDIO_MAILTO } from "@theme/data/contact";
 import { MANAGE_CHOICE_LABEL } from "@theme/analytics/analyticsConsent";
 
+// shallowMount stubs child components, which would hide the real <a> that
+// ExternalPolicyLink renders; unstub it so the policy links stay assertable.
+function mountWithPolicyLinks() {
+  return shallowMount(PrivacyPolicy, {
+    global: { stubs: { ExternalPolicyLink: false } },
+  });
+}
+
 describe("PrivacyPolicy", () => {
   it("renders correctly", () => {
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountWithPolicyLinks();
     expect(wrapper.html()).toMatchSnapshot();
     wrapper.unmount();
   });
@@ -69,7 +77,7 @@ describe("PrivacyPolicy", () => {
   });
 
   it("links out to Google's own privacy policy safely in a new tab", () => {
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountWithPolicyLinks();
     const googleLink = wrapper.find(
       'a[href="https://policies.google.com/privacy"]',
     );
@@ -92,7 +100,7 @@ describe("PrivacyPolicy", () => {
   });
 
   it("links out to Sentry's privacy policy safely in a new tab", () => {
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountWithPolicyLinks();
     const sentryLink = wrapper.find('a[href="https://sentry.io/privacy/"]');
     expect(sentryLink.exists()).toBe(true);
     expect(sentryLink.attributes("target")).toBe("_blank");
@@ -146,7 +154,7 @@ describe("PrivacyPolicy", () => {
     });
 
     it("names Netlify as the processor, linked like the others", () => {
-      const wrapper = shallowMount(PrivacyPolicy);
+      const wrapper = mountWithPolicyLinks();
       const netlifyLink = wrapper.find(
         'a[href="https://www.netlify.com/privacy/"]',
       );

@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ExternalPolicyLink > renders correctly 1`] = `"<a data-v-1e29735c="" href="https://example.test/privacy" target="_blank" rel="noopener noreferrer" class="nav-link text-fg-subtle underline">Example's Privacy Policy</a>"`;
