@@ -10,9 +10,10 @@ const GOOGLE_HOST_PATTERN =
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
 const MEASUREMENT_TIMEOUT_MS = 20_000;
+const SETTLE_TIMEOUT_MS = 10_000;
 // Three sequential polls plus navigation must fit, so a slow Google reports its
 // own message instead of Playwright's generic test timeout.
-const TEST_TIMEOUT_MS = 90_000;
+const TEST_TIMEOUT_MS = 100_000;
 
 function isMeasurementRequest(url: URL) {
   return (
@@ -91,12 +92,12 @@ function describeObservations(observations: {
 // observed; this adds what was seen by the time it gave up.
 async function withObservations(
   check: () => Promise<void>,
-  describe: () => string,
+  summarize: () => string,
 ) {
   try {
     await check();
   } catch (error) {
-    throw new Error(`${(error as Error).message}\n${describe()}`, {
+    throw new Error(`${(error as Error).message}\n${summarize()}`, {
       cause: error,
     });
   }
@@ -109,8 +110,10 @@ test("the real Google Tag runs under the enforced CSP", async ({ page }) => {
   const loaderStatuses = trackLoaderResponses(page);
   const loaderFailures = trackFailedLoaderRequests(page);
   const measurementRequests = await interceptMeasurementRequests(page);
-  const describe = () =>
+  const summarize = () =>
     describeObservations({
+      loaderStatuses,
+      pageErrors,
       loaderFailures,
       cspViolations,
       measurementRequests,
@@ -141,8 +144,8 @@ test("the real Google Tag runs under the enforced CSP", async ({ page }) => {
         timeout: MEASUREMENT_TIMEOUT_MS,
       })
       .toBeGreaterThan(0);
-  }, describe);
-  await page.waitForLoadState("networkidle");
+  }, summarize);
+  await page.waitForLoadState("networkidle", { timeout: SETTLE_TIMEOUT_MS });
 
   expect(cspViolations).toEqual([]);
   expect(pageErrors).toEqual([]);
