@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExternalPolicyLink from "./ExternalPolicyLink.vue";
 import { MAIN_CONTENT_ID } from "../a11y";
 import { GA_MEASUREMENT_ID } from "../analytics/loadGoogleAnalytics";
 import { MANAGE_CHOICE_LABEL } from "../analytics/analyticsConsent";
@@ -225,27 +226,15 @@ const ERROR_REPORT_DATA_POINTS = [
         <h2 :class="SECTION_HEADING_CLASS">Who else sees it</h2>
         <p :class="BODY_TEXT_CLASS">
           Analytics data goes to Google, who processes it as described in
-          <a
-            href="https://policies.google.com/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="nav-link text-fg-subtle underline"
-            >Google's own Privacy Policy</a
+          <ExternalPolicyLink href="https://policies.google.com/privacy"
+            >Google's own Privacy Policy</ExternalPolicyLink
           >. Contact form submissions go to Netlify, who hosts this site and
           receives and stores them through Netlify Forms, as described in
-          <a
-            href="https://www.netlify.com/privacy/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="nav-link text-fg-subtle underline"
-            >Netlify's Privacy Policy</a
+          <ExternalPolicyLink href="https://www.netlify.com/privacy/"
+            >Netlify's Privacy Policy</ExternalPolicyLink
           >. Error reports go to Sentry, who processes them as described in
-          <a
-            href="https://sentry.io/privacy/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="nav-link text-fg-subtle underline"
-            >Sentry's Privacy Policy</a
+          <ExternalPolicyLink href="https://sentry.io/privacy/"
+            >Sentry's Privacy Policy</ExternalPolicyLink
           >. This site has no other analytics, advertising, or tracking service
           embedded in it, and we don't sell or otherwise share this data
           ourselves.

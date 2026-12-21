@@ -43,13 +43,14 @@ export const PAGE_LAST_MODIFIED: PageLastModified[] = [
     sources: [
       "privacy.md",
       ".vitepress/theme/components/PrivacyPolicy.vue",
+      ".vitepress/theme/components/ExternalPolicyLink.vue",
       ".vitepress/theme/data/projects.ts",
       ".vitepress/theme/data/contact.ts",
       ".vitepress/theme/analytics/analyticsConsent.ts",
       ".vitepress/theme/analytics/loadGoogleAnalytics.ts",
     ],
     sourcesHash:
-      "79d1719bd60a745e4e48fe0b7e7dc0059e84aef5448c779cf9fed2fc9a20c997",
+      "553d421535904d4ebda925bef034377adf9f2ad4f9436513ab33e8e2089c439b",
   },
 ];
 
