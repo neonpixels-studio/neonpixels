@@ -1,18 +1,27 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { E2eEngine } from "./support/engines.ts";
 import { loadServedHeaders } from "./support/enforcedCsp.ts";
 import { trackCspViolations } from "./support/cspViolations.ts";
-import { trackPageErrors } from "./support/pageErrors.ts";
+import {
+  partitionResourceFailures,
+  trackPageErrors,
+} from "./support/pageErrors.ts";
 import { SENTRY_INGEST_ORIGIN } from "../.vitepress/sentry-dsn.ts";
 
 const GTAG_URL_PATTERN = "https://www.googletagmanager.com/gtag/js**";
 const CONSENT_STORAGE_KEY = "neonpixels:analytics-consent";
-// Chromium logs the 404 navigation itself as a console error; it is the one
-// expected entry on the 404 page.
-const DOCUMENT_404_CONSOLE_ERROR =
-  "Failed to load resource: the server responded with a status of 404 (Not Found)";
 const GTAG_STUB = "window.__gtagStubLoaded = true;";
 
 const SENTRY_INGEST_PATTERN = `${SENTRY_INGEST_ORIGIN}/**`;
+
+// Chromium and WebKit log each failed request (the 404 navigation, the 500
+// form POST) as a console error; Firefox logs nothing for it.
+const FAILED_REQUEST_CONSOLE_ERRORS: Record<E2eEngine, number> = {
+  chromium: 1,
+  webkit: 1,
+  firefox: 0,
+};
+
 // How long a started SDK gets to send something it should not.
 const SENTRY_SETTLE_MS = 1000;
 const SENTRY_THROW_SCRIPT_PATH = "/e2e-sentry-throw.js";
@@ -209,6 +218,7 @@ test.describe("contact form", () => {
 test.describe("contact form server error", () => {
   test("a 500 shows the alert, keeps the fields, and a retry succeeds", async ({
     page,
+    browserName,
   }) => {
     const cspViolations = await trackCspViolations(page);
     const pageErrors = trackPageErrors(page);
@@ -251,11 +261,16 @@ test.describe("contact form server error", () => {
     expect(formPosts[1]).toContain("email=dev%40example.com");
     expect(formPosts[1]).toContain("message=Hello+from+the+smoke+test");
     expect(cspViolations).toEqual([]);
-    // A failed submit yields two expected console errors: the browser's own
-    // failed-resource line and the component's log. Anything else is a bug.
-    const unexpectedErrors = pageErrors.filter(
-      (message) => !message.includes("Failed to load resource"),
+    // A failed submit logs the component's error, plus a failed-resource line
+    // in Chromium and WebKit only. Anything else is a bug.
+    const { resourceFailures, otherErrors: unexpectedErrors } =
+      partitionResourceFailures(pageErrors);
+    expect(resourceFailures).toHaveLength(
+      FAILED_REQUEST_CONSOLE_ERRORS[browserName],
     );
+    for (const failure of resourceFailures) {
+      expect(failure).toMatch(/status of 500\b/);
+    }
     expect(unexpectedErrors).toHaveLength(1);
     expect(unexpectedErrors[0]).toContain("Contact form submission failed");
   });
@@ -340,6 +355,7 @@ test.describe("privacy page", () => {
 test.describe("404 page", () => {
   test("serves NotFound with a 404 status, hydrates, and echoes the path", async ({
     page,
+    browserName,
   }) => {
     const cspViolations = await trackCspViolations(page);
     const pageErrors = trackPageErrors(page);
@@ -352,7 +368,15 @@ test.describe("404 page", () => {
     await expect(page.locator("main")).toContainText("cat /does-not-exist");
     await page.waitForLoadState("networkidle");
     expect(cspViolations).toEqual([]);
-    expect(pageErrors).toEqual([DOCUMENT_404_CONSOLE_ERROR]);
+    const { resourceFailures, otherErrors } =
+      partitionResourceFailures(pageErrors);
+    expect(otherErrors).toEqual([]);
+    expect(resourceFailures).toHaveLength(
+      FAILED_REQUEST_CONSOLE_ERRORS[browserName],
+    );
+    for (const failure of resourceFailures) {
+      expect(failure).toMatch(/status of 404\b/);
+    }
   });
 });
 

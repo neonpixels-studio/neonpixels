@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { createPlaywrightConfig } from "@neon-pixels/playwright-preset";
 import { readE2ePort } from "./e2e/support/e2ePort.ts";
+import { createEngineProjects, readE2eEngines } from "./e2e/support/engines.ts";
 
 const SERVE_COMMAND = "node e2e/support/serve.ts";
 const PORT = readE2ePort();
@@ -15,6 +16,7 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 export default defineConfig({
   ...base,
   use: { ...base.use, baseURL: BASE_URL },
+  projects: createEngineProjects(readE2eEngines()),
   testDir: "./e2e",
   testMatch: "**/*.spec.ts",
   webServer: {
