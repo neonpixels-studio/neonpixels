@@ -1,0 +1,108 @@
+name: Google Tag check
+
+on:
+  schedule:
+    # Mondays at 08:17 UTC (off the hour: GitHub flags top-of-hour runs as most
+    # likely to be delayed or dropped), before the weekly production deploy.
+    # Note: on public repos, GitHub disables scheduled workflows after 60 days
+    # with no repository activity.
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+
+# Deliberately separate from the e2e job in weekly-production-deploy.yml: this
+# check loads the real Google Tag, and a Google outage must not block a deploy.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read .nvmrc
+        id: nvmrc
+        run: echo "version=$(cat .nvmrc)" >> $GITHUB_OUTPUT
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.nvmrc.outputs.version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the real Google Tag under the enforced CSP
+        run: npm run e2e:google-tag
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: playwright-traces
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Separate jobs, scoped to the schedule trigger, for the same reasons as
+  # security.yml's notify-audit-failure: `issues: write` stays out of the job
+  # that executes the check, and `failure()` fires on any step breaking so a
+  # scheduled run can never fail silently.
+  notify-google-tag-failure:
+    needs: check
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Notify on scheduled Google Tag check failure
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { notifyGoogleTagCheckFailure } = require("./.github/scripts/google-tag-check-issue.cjs");
+            await notifyGoogleTagCheckFailure({ github, context, core });
+
+  close-resolved-google-tag-failure:
+    needs: check
+    if: success() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Close resolved Google Tag check issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { closeResolvedGoogleTagCheckFailure } = require("./.github/scripts/google-tag-check-issue.cjs");
+            await closeResolvedGoogleTagCheckFailure({ github, context, core });
