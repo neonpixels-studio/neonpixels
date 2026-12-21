@@ -113,6 +113,20 @@ describe("weekly-production-deploy.yml", () => {
     expect(readJob("deploy")).toContain("if: github.ref == 'refs/heads/main'");
   });
 
+  it("installs and runs the e2e suite in chromium, webkit and firefox", () => {
+    const e2eJob = readE2eJob();
+    expect(e2eJob).toMatch(
+      /run: npx playwright install --with-deps chromium webkit firefox\s*$/m,
+    );
+    const e2eStep = e2eJob.split("- name: E2E\n")[1]?.split(/\n\s+- name:/)[0];
+    expect(e2eStep).toMatch(/^\s+E2E_ENGINES: chromium,webkit,firefox\s*$/m);
+  });
+
+  it("gives the e2e job room for three engines", () => {
+    const timeout = /^\s+timeout-minutes: (\d+)\s*$/m.exec(readE2eJob());
+    expect(Number(timeout?.[1])).toBeGreaterThanOrEqual(30);
+  });
+
   it("keeps Netlify secrets out of the e2e job", () => {
     expect(readE2eJob()).not.toContain("secrets.");
   });

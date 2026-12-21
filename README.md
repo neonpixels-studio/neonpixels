@@ -37,7 +37,7 @@ The site is a single custom-themed page. The theme lives in `.vitepress/theme`:
 | `npm run typecheck`        | Type-check with `vue-tsc`                                                            |
 | `npm run lint`             | Check formatting (Prettier) and lint (ESLint)                                        |
 | `npm run lint:fix`         | Auto-fix formatting and lint issues                                                  |
-| `npm run e2e`              | Real-browser (Playwright, Chromium) smoke test against the built `dist`              |
+| `npm run e2e`              | Real-browser (Playwright) smoke test against the built `dist` (Chromium by default)  |
 | `npm run check:overrides`  | Fail if a package.json override forces a consumer onto an incompatible version       |
 
 ## Testing
@@ -47,9 +47,13 @@ cover the components, the SEO/social metadata in `config.ts` (Open Graph and Twi
 cards, favicons resolve to real files), the Netlify security headers, and the ESLint
 accessibility ruleset.
 
-`npm run e2e` runs a [Playwright](https://playwright.dev) smoke test in real Chromium against
+`npm run e2e` runs a [Playwright](https://playwright.dev) smoke test against
 the built site (run `npm run build` first; first-time setup is
-`npx playwright install chromium`). It serves `.vitepress/dist` with the response
+`npx playwright install chromium`). It runs in Chromium only by default, which is what
+pull requests and pushes to `main` run in CI. The weekly production deploy workflow runs it
+in Chromium, WebKit and Firefox before it deploys. To run other engines locally, install them
+(`npx playwright install webkit firefox`) and set `E2E_ENGINES`, for example
+`E2E_ENGINES=chromium,webkit,firefox npm run e2e`. It serves `.vitepress/dist` with the response
 headers (including the enforced CSP) read from the build's generated `_headers` file, fails on any
 Content-Security-Policy violation, and covers the consent banner, contact form hydration, and
 error reporting. Google Tag, Sentry ingest and the Netlify Forms POST are intercepted, so
@@ -111,7 +115,8 @@ from the Netlify UI on `main` are cancelled by the ignore gate; use the workflow
 instead. GitHub disables scheduled workflows after 60 days without repository
 activity; re-enable it from the Actions tab if that happens.
 
-The workflow keeps its own `e2e` browser gate (build plus Playwright), and its
+The workflow keeps its own `e2e` browser gate (build plus Playwright in Chromium, WebKit and
+Firefox), and its
 `deploy` job `needs` it. The deploy itself is the shared reusable workflow
 `production-deploy.yml` from [`neonpixels-studio/packages`](https://github.com/neonpixels-studio/packages),
 which runs the `np-should-deploy` and `np-verify-netlify-deploy` bins from
