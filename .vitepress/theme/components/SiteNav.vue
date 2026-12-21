@@ -14,9 +14,11 @@ const MOBILE_MENU_ID = "mobile-menu";
 // viewport that no longer shows its toggle.
 const DESKTOP_MEDIA_QUERY = "(min-width: 48rem)";
 const ESCAPE_KEY = "Escape";
+const OUTSIDE_POINTER_EVENT = "pointerdown";
 
 const isMenuOpen = ref(false);
 const menuToggle = useTemplateRef<HTMLButtonElement>("menuToggle");
+const navElement = useTemplateRef<HTMLElement>("navElement");
 let desktopQuery: MediaQueryList | undefined;
 
 function toggleMenu() {
@@ -35,6 +37,18 @@ function closeMenuOnEscape(event: KeyboardEvent) {
   menuToggle.value?.focus();
 }
 
+// The toggle lives inside the nav, so a tap on it is never "outside" and
+// cannot close the menu here before its own click handler toggles it.
+function closeMenuOnOutsidePointer(event: Event) {
+  if (!isMenuOpen.value || !(event.target instanceof Node)) {
+    return;
+  }
+  if (navElement.value?.contains(event.target)) {
+    return;
+  }
+  closeMenu();
+}
+
 function closeMenuOnDesktop(event: MediaQueryListEvent) {
   if (!event.matches) {
     return;
@@ -46,16 +60,24 @@ onMounted(() => {
   desktopQuery = window.matchMedia?.(DESKTOP_MEDIA_QUERY);
   desktopQuery?.addEventListener("change", closeMenuOnDesktop);
   document.addEventListener("keydown", closeMenuOnEscape);
+  document.addEventListener(OUTSIDE_POINTER_EVENT, closeMenuOnOutsidePointer);
 });
 
 onBeforeUnmount(() => {
   desktopQuery?.removeEventListener("change", closeMenuOnDesktop);
   document.removeEventListener("keydown", closeMenuOnEscape);
+  document.removeEventListener(
+    OUTSIDE_POINTER_EVENT,
+    closeMenuOnOutsidePointer,
+  );
 });
 </script>
 
 <template>
-  <nav class="text-fg-subtle flex items-center gap-[26px] text-[12.5px]">
+  <nav
+    ref="navElement"
+    class="text-fg-subtle flex items-center gap-[26px] text-[12.5px]"
+  >
     <a
       v-for="link in NAV_LINKS"
       :key="link.href"

@@ -489,6 +489,23 @@ test.describe("mobile nav menu", () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("tapping the page outside the nav closes the menu without focusing the toggle", async ({
+    page,
+  }) => {
+    const pageErrors = await gotoHydratedHome(page);
+
+    await openMenu(page);
+    // Below the panel, which only covers the top of the page.
+    await page.mouse.click(
+      PHONE_VIEWPORT.width / 2,
+      PHONE_VIEWPORT.height - 20,
+    );
+
+    await expectMenuClosed(page);
+    await expect(menuToggle(page)).not.toBeFocused();
+    expect(pageErrors).toEqual([]);
+  });
+
   test("widening the viewport to desktop closes an open menu", async ({
     page,
   }) => {
