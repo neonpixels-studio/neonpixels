@@ -382,6 +382,7 @@ test.describe("404 page", () => {
 
 test.describe("mobile nav menu", () => {
   const PHONE_VIEWPORT = { width: 375, height: 667 };
+  const OUTSIDE_TAP_BOTTOM_OFFSET_PX = 20;
   const DESKTOP_VIEWPORT = { width: 1024, height: 768 };
   const NAV_LABELS = ["projects", "about", "contact"];
 
@@ -486,6 +487,22 @@ test.describe("mobile nav menu", () => {
     await expect(mobileMenu(page)).toBeHidden();
     await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
     await expect(menuToggle(page)).toBeFocused();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("tapping the page outside the nav closes the menu", async ({ page }) => {
+    const pageErrors = await gotoHydratedHome(page);
+
+    await openMenu(page);
+    const urlBeforeTap = page.url();
+    // Below the panel, which only covers the top of the page.
+    await page.mouse.click(
+      PHONE_VIEWPORT.width / 2,
+      PHONE_VIEWPORT.height - OUTSIDE_TAP_BOTTOM_OFFSET_PX,
+    );
+
+    await expectMenuClosed(page);
+    expect(page.url()).toBe(urlBeforeTap);
     expect(pageErrors).toEqual([]);
   });
 

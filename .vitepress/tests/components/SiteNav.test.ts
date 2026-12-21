@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { mount, enableAutoUnmount } from "@vue/test-utils";
 import SiteNav from "@components/SiteNav.vue";
 
@@ -67,6 +67,63 @@ describe("SiteNav mobile menu", () => {
     expect(document.activeElement).toBe(
       wrapper.get(MENU_TOGGLE_SELECTOR).element,
     );
+  });
+
+  it("closes on a pointer press outside the nav without moving focus to the toggle", async () => {
+    const wrapper = mountNav();
+    await wrapper.get(MENU_TOGGLE_SELECTOR).trigger("click");
+    const focusSpy = vi.spyOn(
+      wrapper.get<HTMLButtonElement>(MENU_TOGGLE_SELECTOR).element,
+      "focus",
+    );
+    const outside = document.createElement("div");
+    document.body.append(outside);
+    outside.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await wrapper.vm.$nextTick();
+    outside.remove();
+
+    expect(wrapper.find(MOBILE_MENU_SELECTOR).exists()).toBe(false);
+    expect(focusSpy).not.toHaveBeenCalled();
+  });
+
+  it("stays open on a pointer press inside the panel", async () => {
+    const wrapper = mountNav();
+    await wrapper.get(MENU_TOGGLE_SELECTOR).trigger("click");
+    wrapper
+      .get(`${MOBILE_MENU_SELECTOR} a`)
+      .element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find(MOBILE_MENU_SELECTOR).exists()).toBe(true);
+  });
+
+  it("toggles closed once, not closed and reopened, when the toggle is pressed", async () => {
+    const wrapper = mountNav();
+    const toggle = wrapper.get(MENU_TOGGLE_SELECTOR);
+    await toggle.trigger("click");
+    toggle.element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await toggle.trigger("click");
+
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+    expect(wrapper.find(MOBILE_MENU_SELECTOR).exists()).toBe(false);
+  });
+
+  it("stops listening for outside presses once unmounted", () => {
+    const addSpy = vi.spyOn(document, "addEventListener");
+    const removeSpy = vi.spyOn(document, "removeEventListener");
+    try {
+      const wrapper = mountNav();
+      const registeredHandler = addSpy.mock.calls.find(
+        ([eventName]) => eventName === "pointerdown",
+      )?.[1];
+      wrapper.unmount();
+
+      expect(registeredHandler).toBeTypeOf("function");
+      expect(removeSpy).toHaveBeenCalledWith("pointerdown", registeredHandler);
+    } finally {
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+    }
   });
 
   it("keeps the desktop links visible only from the md breakpoint up", () => {
