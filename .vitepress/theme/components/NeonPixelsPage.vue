@@ -18,6 +18,8 @@ import SiteNav from "./SiteNav.vue";
 // constant is enough — no reactivity to track.
 const paddedProjectCount = String(PROJECTS.length).padStart(2, "0");
 
+const copyrightYear = import.meta.env.VITE_COPYRIGHT_YEAR;
+
 // Visited states cycle through the three lit brightnesses for the heatmap's
 // visited / partly / faint texture; unvisited states take the empty tint.
 // Derived from STATE_VISITS so the grid always renders STATES_TOTAL cells with
@@ -539,7 +541,7 @@ const GRIMICORN_TERMINAL = [
           >
         </div>
         <span class="text-fg-dim text-[11.5px]"
-          >© 2026 · built dark · shipped colorful</span
+          >© {{ copyrightYear }} · built dark · shipped colorful</span
         >
       </div>
     </footer>

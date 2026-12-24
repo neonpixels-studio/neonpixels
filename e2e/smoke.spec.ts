@@ -102,6 +102,23 @@ test("serves every header the build generated, reporting to itself", async ({
   }
 });
 
+test("hydrates the footer with the server-rendered copyright year", async ({
+  page,
+}) => {
+  const pageErrors = trackPageErrors(page);
+  await stubGtag(page);
+
+  const response = await page.goto("/");
+  const serverYear = (await response?.text())?.match(/© (\d{4}) · built dark/);
+  expect(serverYear, "year missing from the served HTML").toBeTruthy();
+  // The banner only renders on the client, so this proves Vue hydrated.
+  await expect(consentBanner(page)).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toContainText(
+    `© ${serverYear?.[1]} · built dark · shipped colorful`,
+  );
+  expect(pageErrors).toEqual([]);
+});
+
 test.describe("consent banner", () => {
   test("accept loads gtag, persists, and reloads without the banner", async ({
     page,

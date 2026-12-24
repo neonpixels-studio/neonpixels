@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vitepress";
 import tailwindcss from "@tailwindcss/vite";
 import { resolveSentryEnvironment } from "@neon-pixels/sentry";
 
+import { resolveCopyrightYear } from "./copyrightYear";
 import { writeSiteHeaders } from "./csp/writeSiteHeaders";
 import { writeFontPreloadLink } from "./fonts/writeFontPreloadLink";
 import { getNoindexHeaderLines } from "./robots/getNoindexHeaderLines";
@@ -24,6 +25,8 @@ const SENTRY_ENVIRONMENT = resolveSentryEnvironment({
   netlifyContext: process.env.CONTEXT,
 });
 const UPLOAD_SOURCE_MAPS = shouldUploadSourceMaps(process.env);
+// Computed once so the server-rendered and client bundles carry the same year.
+const COPYRIGHT_YEAR = resolveCopyrightYear(new Date());
 
 const DESCRIPTION =
   "A very small studio and one very caffeinated agent, shipping the tools we kept wishing existed. Grimicorn, FarFlung, Basin and Markpost — every project started as a personal annoyance and escaped into production.";
@@ -210,6 +213,7 @@ export default defineConfig({
     define: {
       "import.meta.env.VITE_SENTRY_ENVIRONMENT":
         JSON.stringify(SENTRY_ENVIRONMENT),
+      "import.meta.env.VITE_COPYRIGHT_YEAR": JSON.stringify(COPYRIGHT_YEAR),
       // Strips the SDK's debug-only logging (it warns that the app is already
       // mounted, which is always true here) and shrinks the chunk.
       __SENTRY_DEBUG__: "false",

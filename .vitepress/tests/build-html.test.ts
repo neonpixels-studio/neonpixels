@@ -501,6 +501,12 @@ describe("built index.html head", () => {
   );
 });
 
+describe("built index.html footer", () => {
+  it("server-renders a copyright year", () => {
+    expect(builtIndexHtml).toMatch(/© 20\d{2} · built dark · shipped colorful/);
+  });
+});
+
 // Closes the gap a config.head-only check would miss: proves the preload link
 // survives into real build output, points at an asset that actually exists in
 // dist/assets (not a stale or guessed hash), and reaches the 404 page too,

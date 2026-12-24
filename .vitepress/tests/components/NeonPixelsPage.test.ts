@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import NeonPixelsPage from "@components/NeonPixelsPage.vue";
 import { PROJECTS, type Project } from "@theme/data/projects";
@@ -58,8 +58,30 @@ function columnsFor(wrapper: VueWrapper, project: Project) {
   return { summaryColumn, visualColumn };
 }
 
+// Deliberately not a year the site could be built in, so a hardcoded year in the
+// component can never match the pinned one.
+const PINNED_COPYRIGHT_YEAR = "1999";
+const OTHER_COPYRIGHT_YEAR = "2999";
+
 describe("NeonPixelsPage", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([PINNED_COPYRIGHT_YEAR, OTHER_COPYRIGHT_YEAR])(
+    "takes the footer copyright year %s from the build",
+    (copyrightYear) => {
+      vi.stubEnv("VITE_COPYRIGHT_YEAR", copyrightYear);
+      const wrapper = mount(NeonPixelsPage);
+      expect(wrapper.get("footer").text()).toContain(
+        `© ${copyrightYear} · built dark · shipped colorful`,
+      );
+      wrapper.unmount();
+    },
+  );
+
   it("renders correctly", () => {
+    vi.stubEnv("VITE_COPYRIGHT_YEAR", PINNED_COPYRIGHT_YEAR);
     const wrapper = mount(NeonPixelsPage);
     expect(wrapper.html()).toMatchSnapshot();
     wrapper.unmount();
