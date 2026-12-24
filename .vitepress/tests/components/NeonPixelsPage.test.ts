@@ -266,11 +266,19 @@ describe("NeonPixelsPage", () => {
       expect(relTokens).toContain("noreferrer");
     });
 
-    // The contact form's policy link is the one internal link that opens a new
-    // tab, so a half-typed message survives reading it.
-    // The footer's policy link is covered by its own test below.
+    // The two policy links are the only internal links that are not hashes:
+    // the contact form's opens a new tab (so a half-typed message survives),
+    // the footer's stays in this one.
+    const isPolicyLink = (link: (typeof internalLinks)[number]) =>
+      link.attributes("href") === PRIVACY_POLICY_URL;
+    expect(
+      internalLinks
+        .filter(isPolicyLink)
+        .map((link) => link.attributes("target")),
+    ).toEqual(["_blank", undefined]);
+
     internalLinks
-      .filter((link) => !link.element.closest('form[name="contact"], footer'))
+      .filter((link) => !isPolicyLink(link))
       .forEach((internalLink) => {
         expect(internalLink.attributes("href")).toMatch(/^#/);
         expect(internalLink.attributes("target")).toBeUndefined();
