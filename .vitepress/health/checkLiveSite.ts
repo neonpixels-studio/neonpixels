@@ -214,14 +214,8 @@ export async function run({
   return 1;
 }
 
-// Fail loud rather than silently skip the check on a Node without
-// import.meta.main (<22.18 / <24.2): a silent exit 0 would close the issue.
-if (import.meta.main === undefined) {
-  throw new Error(
-    "import.meta.main is unavailable on this Node version; need >=22.18 or >=24.2",
-  );
-}
-
+// Importing checkProjectUrls.ts already throws on a Node without
+// import.meta.main, so this cannot silently exit 0.
 if (import.meta.main) {
   run({
     fetchImpl: fetch,

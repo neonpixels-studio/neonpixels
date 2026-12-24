@@ -162,6 +162,16 @@ describe("checkAssertion", () => {
     expect(result.failure).toBeNull();
   });
 
+  it("passes when one bad response is followed by a success", async () => {
+    const fetchImpl = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(fetched(response(502)))
+      .mockResolvedValue(fetched(response(200, CSP)));
+    const result = await checkAssertion(PAGE, fetchImpl, NO_DELAY);
+    expect(result.failure).toBeNull();
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("fails after exactly two network failures", async () => {
     const fetchImpl = vi
       .fn<FetchLike>()
