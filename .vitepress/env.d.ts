@@ -7,4 +7,6 @@ declare module "*.css" {}
 interface ImportMetaEnv {
   // Defined by vite.define in config.ts; Sentry's environment name.
   readonly VITE_SENTRY_ENVIRONMENT: string;
+  // Defined by vite.define in config.ts; the UTC year of the build.
+  readonly VITE_COPYRIGHT_YEAR: string;
 }

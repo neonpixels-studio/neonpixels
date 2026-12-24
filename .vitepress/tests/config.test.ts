@@ -14,6 +14,7 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { resolveSentryEnvironment } from "@neon-pixels/sentry";
 
 import config, { buildOrganizationJsonLd } from "../config";
+import { resolveCopyrightYear } from "../copyrightYear";
 import { sourceMapModeFor } from "../sentry-build";
 import { PROJECTS } from "@theme/data/projects";
 import { buildGeneratedCss } from "@theme/generatedStyles";
@@ -624,5 +625,13 @@ describe("Sentry build wiring", () => {
 
   it("derives the source map mode from the build environment", () => {
     expect(config.vite?.build?.sourcemap).toBe(sourceMapModeFor(process.env));
+  });
+});
+
+describe("Footer copyright year wiring", () => {
+  it("bakes the build's UTC year into the bundle", () => {
+    expect(config.vite?.define?.["import.meta.env.VITE_COPYRIGHT_YEAR"]).toBe(
+      JSON.stringify(resolveCopyrightYear(new Date())),
+    );
   });
 });
