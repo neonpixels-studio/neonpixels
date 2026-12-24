@@ -22,7 +22,7 @@ interface PageLastModified {
 export const PAGE_LAST_MODIFIED: PageLastModified[] = [
   {
     urlPath: "",
-    lastmod: "2026-12-18",
+    lastmod: "2026-12-24",
     sources: [
       "index.md",
       ".vitepress/theme/components/NeonPixelsPage.vue",
@@ -30,12 +30,13 @@ export const PAGE_LAST_MODIFIED: PageLastModified[] = [
       ".vitepress/theme/components/ProjectSummary.vue",
       ".vitepress/theme/components/SiteNav.vue",
       ".vitepress/theme/components/ContactForm.vue",
+      ".vitepress/theme/components/ExternalPolicyLink.vue",
       ".vitepress/theme/data/contact.ts",
       ".vitepress/theme/data/projects.ts",
       ".vitepress/theme/data/states.ts",
     ],
     sourcesHash:
-      "5873f47cd44088bc8987051f55caae940259ec494e2ce3ce7db5361aaa953eb3",
+      "8939380944e100f0e841397a6dd594c3077a8ad85aa5b9ba3c57aa1929c73fe0",
   },
   {
     urlPath: "privacy.html",

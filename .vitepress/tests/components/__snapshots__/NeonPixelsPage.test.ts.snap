@@ -208,6 +208,9 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
         </div>
         <div class="flex flex-col gap-[6px]"><label for="contact-message" class="flex flex-col gap-[6px]"><span class="text-fg-dim text-[10.5px] tracking-[0.14em] uppercase">message</span><textarea id="contact-message" name="message" rows="3" required="" class="border-border bg-bg text-fg user-invalid:border-pink aria-invalid:border-pink rounded-none border px-3 py-2 text-[13px]"></textarea></label><span id="contact-message-error" aria-live="polite" class="text-pink m-0 min-h-[1em] text-[12px]"></span></div>
         <div class="flex flex-wrap items-center gap-4"><button type="submit" class="text-bg animate-sweep wordmark-gradient rounded-none px-5 py-[9px] text-[13px] font-bold disabled:opacity-60">send message</button>
+          <!-- A new tab, so reading the policy does not discard a half-typed
+               message. -->
+          <p class="text-fg-muted m-0 text-[12.5px]"> See our <a data-v-1e29735c="" href="/privacy" target="_blank" rel="noopener noreferrer" class="nav-link text-fg-subtle underline">privacy policy</a>. </p>
           <!-- Both regions stay mounted for the whole component lifetime and
                only their text changes: a live region inserted into the DOM at
                the same moment as the content it announces is commonly missed
@@ -228,7 +231,7 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
           <rect data-v-aa442b0f="" x="12" y="11" width="10" height="10" fill="#b8ff2e"></rect>
           <rect data-v-aa442b0f="" x="24" y="0" width="10" height="10" fill="#ff2ea6"></rect>
         </svg><span data-v-aa442b0f="" class="font-display text-[13px] font-black text-[#f2f2f4]">NEON<span data-v-aa442b0f="" class="text-lime">PIXELS</span></span></div>
-      <div data-v-aa442b0f="" class="text-fg-dim flex flex-wrap gap-[22px] text-[12px]"><a data-v-aa442b0f="" href="https://grimicorn.dev" target="_blank" rel="noopener noreferrer" class="footer-link text-fg-dim project-grimicorn-accent">grimicorn.dev</a><a data-v-aa442b0f="" href="https://farflung.io" target="_blank" rel="noopener noreferrer" class="footer-link text-fg-dim project-farflung-accent">farflung.io</a><a data-v-aa442b0f="" href="https://basin.fm" target="_blank" rel="noopener noreferrer" class="footer-link text-fg-dim project-basin-accent">basin.fm</a><a data-v-aa442b0f="" href="https://markpost.io" target="_blank" rel="noopener noreferrer" class="footer-link text-fg-dim project-markpost-accent">markpost.io</a></div><span data-v-aa442b0f="" class="text-fg-dim text-[11.5px]">© 1999 · built dark · shipped colorful</span>
+      <div data-v-aa442b0f="" class="text-fg-dim flex flex-wrap gap-[22px] text-[12px]"><a data-v-aa442b0f="" href="https://grimicorn.dev" target="_blank" rel="noopener noreferrer" class="footer-link text-fg-dim project-grimicorn-accent">grimicorn.dev</a><a data-v-aa442b0f="" href="https://farflung.io" target="_blank" rel="noopener noreferrer" class="footer-link text-fg-dim project-farflung-accent">farflung.io</a><a data-v-aa442b0f="" href="https://basin.fm" target="_blank" rel="noopener noreferrer" class="footer-link text-fg-dim project-basin-accent">basin.fm</a><a data-v-aa442b0f="" href="https://markpost.io" target="_blank" rel="noopener noreferrer" class="footer-link text-fg-dim project-markpost-accent">markpost.io</a><a data-v-aa442b0f="" href="/privacy" class="footer-link text-fg-dim [--accent:var(--color-lime)]">privacy policy</a></div><span data-v-aa442b0f="" class="text-fg-dim text-[11.5px]">© 1999 · built dark · shipped colorful</span>
     </div>
   </footer>
 </div>"

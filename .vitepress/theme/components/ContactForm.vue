@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { STUDIO_EMAIL, STUDIO_MAILTO } from "../data/contact";
+import { PRIVACY_POLICY_URL } from "../routes";
+import ExternalPolicyLink from "./ExternalPolicyLink.vue";
 import { submitNetlifyForm } from "../forms/submitNetlifyForm";
 import { reportSubmitFailure } from "../forms/reportSubmitFailure";
 
@@ -293,6 +295,14 @@ async function handleSubmit() {
           >
             {{ status === "submitting" ? "sending…" : "send message" }}
           </button>
+          <!-- A new tab, so reading the policy does not discard a half-typed
+               message. -->
+          <p class="text-fg-muted m-0 text-[12.5px]">
+            See our
+            <ExternalPolicyLink :href="PRIVACY_POLICY_URL"
+              >privacy policy</ExternalPolicyLink
+            >.
+          </p>
           <!-- Both regions stay mounted for the whole component lifetime and
                only their text changes: a live region inserted into the DOM at
                the same moment as the content it announces is commonly missed
