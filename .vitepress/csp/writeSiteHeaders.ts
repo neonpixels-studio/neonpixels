@@ -27,7 +27,7 @@ const MAX_HEADER_BYTES = 8000;
 // a line break.
 const EXTRA_HEADER_LINE_PATTERN = /^[\w-]+:[ \t]*\S[^\r\n]*$/;
 
-export type SiteHeadersOptions = {
+type SiteHeadersOptions = {
   environment: string;
   // Extra `Name: value` lines for the `/*` block, such as the deploy-preview
   // noindex (see ../robots/getNoindexHeaderLines).
