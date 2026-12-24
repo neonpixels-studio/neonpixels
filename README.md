@@ -260,9 +260,10 @@ build, which hashes every inline `<script>` and `<style>` in the built HTML and 
 the security headers and the policy to the `_headers` file in `.vitepress/dist`. The
 hashes come from the real build output, so they cannot drift.
 
-- **Policy:** the package's first-party base plus the Google Analytics sources
-  (`script-src`, `img-src`, `connect-src`), the Sentry ingest origin in `connect-src`,
-  `base-uri 'self'`, and `form-action 'self'`. The sources live in
+- **Policy:** the package's first-party base (including `base-uri 'self'` and
+  `form-action 'self'`), the Google Analytics sources added by `writeHeadersFile`'s
+  `analytics` option (`script-src`, `img-src`, `connect-src`), and the Sentry ingest
+  origin in `connect-src`. The site's own sources live in
   [`.vitepress/csp/sitePolicy.ts`](.vitepress/csp/sitePolicy.ts).
 - **No inline style attributes:** a hash cannot cover a `style` attribute, an inline
   event handler or a `javascript:` URL, so the build fails if any page has one. Values
