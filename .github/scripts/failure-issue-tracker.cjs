@@ -26,6 +26,15 @@ function buildRunUrl(context) {
   return `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
 }
 
+// Fenced so response text quoted in an assertion cannot render as Markdown or
+// mention anyone.
+function formatFailedAssertions(failedAssertions) {
+  if (!failedAssertions?.trim()) {
+    return "";
+  }
+  return `\n\nFailed assertions:\n\n\`\`\`\n${failedAssertions.trim()}\n\`\`\``;
+}
+
 const REQUIRED_STRING_FIELDS = [
   "label",
   "marker",
@@ -84,9 +93,10 @@ function createFailureIssueTracker({
 
   // Unguarded on purpose: a failure here should surface loudly in the
   // workflow log rather than leave a silently-broken notifier.
-  async function notify({ github, context, core }) {
+  async function notify({ github, context, core, failedAssertions }) {
     const { owner, repo } = context.repo;
     const runUrl = buildRunUrl(context);
+    const assertionList = formatFailedAssertions(failedAssertions);
 
     const [existingIssue] = await findOpenIssues({ github, owner, repo });
     if (existingIssue) {
@@ -94,7 +104,7 @@ function createFailureIssueTracker({
         owner,
         repo,
         issue_number: existingIssue.number,
-        body: `Still failing. Latest run: ${runUrl}`,
+        body: `Still failing. Latest run: ${runUrl}${assertionList}`,
       });
       core.info(
         `Commented on existing ${logName} issue #${existingIssue.number}.`,
@@ -109,7 +119,7 @@ function createFailureIssueTracker({
       labels: [label],
       // The marker is prepended here so a caller cannot forget it and break
       // the find-open-issue match.
-      body: `${marker}\n${buildIssueBody(runUrl)}`,
+      body: `${marker}\n${buildIssueBody(runUrl)}${assertionList}`,
     });
     core.info(`Opened ${logName} issue #${createdIssue.number}.`);
   }

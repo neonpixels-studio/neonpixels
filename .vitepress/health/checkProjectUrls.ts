@@ -63,7 +63,7 @@ export function isAliveStatus(status: number) {
   return status >= MIN_ALIVE_STATUS && status <= MAX_ALIVE_STATUS;
 }
 
-function sleep(milliseconds: number) {
+export function sleep(milliseconds: number) {
   return new Promise((done) => setTimeout(done, milliseconds));
 }
 
@@ -94,7 +94,7 @@ async function probeStatus(url: string, fetchImpl: FetchLike) {
 
 // Node's fetch throws TypeError("fetch failed") with the real reason (DNS,
 // refused, certificate) in `cause`; surface it so the summary is actionable.
-function describeError(error: unknown) {
+export function describeError(error: unknown) {
   if (!(error instanceof Error)) {
     return String(error);
   }
@@ -149,7 +149,10 @@ export async function checkAll(
   );
 }
 
-function writeStepSummary(summaryPath: string | undefined, lines: string[]) {
+export function writeStepSummary(
+  summaryPath: string | undefined,
+  lines: string[],
+) {
   if (!summaryPath) {
     return;
   }

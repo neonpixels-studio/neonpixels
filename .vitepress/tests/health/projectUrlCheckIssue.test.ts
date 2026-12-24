@@ -57,6 +57,41 @@ describe("notifyProjectUrlFailure", () => {
     );
   });
 
+  it("names each failed assertion in a new issue", async () => {
+    const { github, core, issues } = buildStubs();
+    await notifyProjectUrlFailure({
+      github,
+      context: CONTEXT,
+      core,
+      failedAssertions: "FAIL first\nFAIL second\n",
+    });
+    expect(issues.create.mock.calls[0][0].body).toContain(
+      "```\nFAIL first\nFAIL second\n```",
+    );
+  });
+
+  it("names each failed assertion in a still-failing comment", async () => {
+    const { github, core, issues } = buildStubs([tracked(5)]);
+    await notifyProjectUrlFailure({
+      github,
+      context: CONTEXT,
+      core,
+      failedAssertions: "FAIL first",
+    });
+    expect(issues.createComment.mock.calls[0][0].body).toContain("FAIL first");
+  });
+
+  it("adds no assertion list when none were reported", async () => {
+    const { github, core, issues } = buildStubs();
+    await notifyProjectUrlFailure({
+      github,
+      context: CONTEXT,
+      core,
+      failedAssertions: "",
+    });
+    expect(issues.create.mock.calls[0][0].body).not.toContain("```");
+  });
+
   it("ignores labeled items without the marker and pull requests", async () => {
     const { github, core, issues } = buildStubs([
       { number: 1, body: "unrelated" },

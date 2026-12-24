@@ -55,6 +55,7 @@ export type ProjectUrlScriptArgs = {
   github: ProjectUrlGithub;
   context: ProjectUrlContext;
   core: ProjectUrlCore;
+  failedAssertions?: string;
 };
 
 export function notifyProjectUrlFailure(
