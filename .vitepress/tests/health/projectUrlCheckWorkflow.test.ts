@@ -50,6 +50,19 @@ describe("project-url-check.yml", () => {
     expect(job).not.toContain("npm ci");
   });
 
+  it("smoke checks the live site in the same job, even after a URL failure", () => {
+    const job = readJob("check");
+    expect(job).toContain("node .vitepress/health/checkLiveSite.ts");
+    expect(job).toContain("if: ${{ !cancelled() }}");
+    expect(job).toContain("steps.live-site.outputs.failed_assertions");
+  });
+
+  it("hands the failed assertions to the issue through the environment", () => {
+    const job = readJob("notify-project-url-failure");
+    expect(job).toContain("needs.check.outputs.failed_assertions");
+    expect(job).toContain("process.env.FAILED_ASSERTIONS");
+  });
+
   it("notifies only on scheduled failure, with issues: write", () => {
     const job = readJob("notify-project-url-failure");
     expect(job).toContain("needs: check");

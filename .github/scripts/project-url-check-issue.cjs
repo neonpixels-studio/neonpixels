@@ -13,9 +13,10 @@ function buildIssueBody(runUrl) {
   return [
     "The scheduled project URL check failed. At least one project domain or " +
       "the /dashboard redirect target did not answer with a 2xx/3xx status, " +
-      "or the check itself broke.",
+      "a live neonpixels.dev assertion failed (listed below), or a check " +
+      "itself broke.",
     "",
-    `Failed run (the job summary lists each URL): ${runUrl}`,
+    `Failed run (the job summary lists each result): ${runUrl}`,
     "",
     "This issue closes automatically when a later scheduled run passes. " +
       "Closing it manually early lets the next failure open a new one.",
@@ -28,7 +29,7 @@ const tracker = createFailureIssueTracker({
   title: ISSUE_TITLE,
   logName: "project-url",
   buildIssueBody,
-  recoveryMessage: "All project URLs responded again.",
+  recoveryMessage: "All project URL and live site checks passed again.",
 });
 
 module.exports = {

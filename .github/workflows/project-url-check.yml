@@ -19,6 +19,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      failed_assertions: ${{ steps.live-site.outputs.failed_assertions }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,10 +36,16 @@ jobs:
         with:
           node-version: ${{ steps.nvmrc.outputs.version }}
 
-      # No `npm ci`: the script uses only Node built-ins, so no dependency
+      # No `npm ci`: the scripts use only Node built-ins, so no dependency
       # code runs in a job that is later trusted to gate the issue jobs.
       - name: Check project URLs and the /dashboard target
         run: node .vitepress/health/checkProjectUrls.ts
+
+      # Runs even when the URL check failed, so one run reports both.
+      - name: Smoke check the live site
+        id: live-site
+        if: ${{ !cancelled() }}
+        run: node .vitepress/health/checkLiveSite.ts
 
   # Separate jobs, scoped to the schedule trigger, for the same reasons as
   # security.yml's notify-audit-failure: `issues: write` stays out of the job
@@ -60,10 +68,13 @@ jobs:
 
       - name: Notify on scheduled project URL check failure
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          FAILED_ASSERTIONS: ${{ needs.check.outputs.failed_assertions }}
         with:
           script: |
             const { notifyProjectUrlFailure } = require("./.github/scripts/project-url-check-issue.cjs");
-            await notifyProjectUrlFailure({ github, context, core });
+            const failedAssertions = process.env.FAILED_ASSERTIONS;
+            await notifyProjectUrlFailure({ github, context, core, failedAssertions });
 
   close-resolved-project-url-failure:
     needs: check
