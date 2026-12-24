@@ -49,6 +49,7 @@ export async function writeSiteHeaders(
   try {
     const result = await writeHeadersFile(outDir, {
       directives: SITE_DIRECTIVES,
+      analytics: true,
       reportEndpoint: securityReportEndpoint(environment),
       extraDeniedFeatures: EXTRA_DENIED_FEATURES,
       append: true,

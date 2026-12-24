@@ -534,17 +534,20 @@ const EXPECTED_CSP_SOURCES: Record<string, string[]> = {
   "frame-ancestors": ["'none'"],
   "img-src": [
     "'self'",
+    "https://www.googletagmanager.com",
+    "https://www.google-analytics.com",
     "https://*.google-analytics.com",
-    "https://*.googletagmanager.com",
+    "https://*.analytics.google.com",
   ],
   "style-src": ["'self'"],
   "script-src": ["'self'", "https://www.googletagmanager.com"],
   "connect-src": [
     "'self'",
-    "https://www.google.com",
+    "https://www.googletagmanager.com",
+    "https://www.google-analytics.com",
     "https://*.google-analytics.com",
     "https://*.analytics.google.com",
-    "https://*.googletagmanager.com",
+    "https://www.google.com",
     SENTRY_INGEST_ORIGIN,
   ],
   "form-action": ["'self'"],
@@ -554,12 +557,11 @@ const EXPECTED_CSP_SOURCES: Record<string, string[]> = {
 
 // Google Analytics routes gtag.js collection through region-scoped subdomains
 // (region1.google-analytics.com, etc.), so its origins can only be expressed as
-// wildcards. These three are Google's documented GA CSP set — permitted here so
+// wildcards. These are the two the package's analytics option adds, permitted here so
 // the overly-broad guard below still fails on every OTHER wildcard (issue #28).
 const ALLOWED_WILDCARD_SOURCES = new Set([
   "https://*.google-analytics.com",
   "https://*.analytics.google.com",
-  "https://*.googletagmanager.com",
 ]);
 
 // Fonts are self-hosted, so any Google Fonts origin is a dead allowlist entry.

@@ -324,10 +324,15 @@ function cspExternalOrigins(directives: CspDirectives) {
 //
 // The third is GA4's www.google.com/g/collect beacon, which gtag.js sends at
 // runtime; it is granted in connect-src only.
+//
+// The fourth is www.google-analytics.com, which the CSP package's analytics
+// option lists next to the *.google-analytics.com wildcard for the same
+// runtime beacons.
 const DOCUMENTED_RUNTIME_INJECTED_ORIGINS = new Set([
   new URL(GTAG_SCRIPT_URL).origin,
   SENTRY_INGEST_ORIGIN,
   "https://www.google.com",
+  "https://www.google-analytics.com",
 ]);
 
 // The forward check: external origins a head entry loads that the CSP fails to grant.
