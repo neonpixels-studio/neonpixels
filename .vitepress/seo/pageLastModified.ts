@@ -30,12 +30,13 @@ export const PAGE_LAST_MODIFIED: PageLastModified[] = [
       ".vitepress/theme/components/ProjectSummary.vue",
       ".vitepress/theme/components/SiteNav.vue",
       ".vitepress/theme/components/ContactForm.vue",
+      ".vitepress/theme/components/ExternalPolicyLink.vue",
       ".vitepress/theme/data/contact.ts",
       ".vitepress/theme/data/projects.ts",
       ".vitepress/theme/data/states.ts",
     ],
     sourcesHash:
-      "72681f945db0ef0152c4807564589303da092371f4a3038c98f28fa0c61b5aae",
+      "8939380944e100f0e841397a6dd594c3077a8ad85aa5b9ba3c57aa1929c73fe0",
   },
   {
     urlPath: "privacy.html",

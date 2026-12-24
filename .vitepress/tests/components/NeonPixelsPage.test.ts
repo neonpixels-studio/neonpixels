@@ -268,8 +268,9 @@ describe("NeonPixelsPage", () => {
 
     // The contact form's policy link is the one internal link that opens a new
     // tab, so a half-typed message survives reading it.
+    // The footer's policy link is covered by its own test below.
     internalLinks
-      .filter((link) => link.attributes("href") !== PRIVACY_POLICY_URL)
+      .filter((link) => !link.element.closest('form[name="contact"], footer'))
       .forEach((internalLink) => {
         expect(internalLink.attributes("href")).toMatch(/^#/);
         expect(internalLink.attributes("target")).toBeUndefined();
