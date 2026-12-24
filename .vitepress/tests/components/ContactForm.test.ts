@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import ContactForm from "@components/ContactForm.vue";
+import { PRIVACY_POLICY_URL } from "@theme/routes";
 
 // Isolates the network call so these tests assert on component behavior
 // (state transitions, what gets submitted) without a real fetch, mirroring
@@ -66,6 +67,18 @@ describe("ContactForm", () => {
     const formNameInput = wrapper.get('input[name="form-name"]');
     expect(formNameInput.attributes("type")).toBe("hidden");
     expect(formNameInput.attributes("value")).toBe("contact");
+    wrapper.unmount();
+  });
+
+  it("links to the privacy policy right after the submit button, in a new tab", () => {
+    const wrapper = mount(ContactForm);
+    const sentence = wrapper.get('button[type="submit"] + p');
+    expect(sentence.text()).toBe("See our privacy policy.");
+
+    const policyLink = sentence.get("a");
+    expect(policyLink.attributes("href")).toBe(PRIVACY_POLICY_URL);
+    expect(policyLink.attributes("target")).toBe("_blank");
+    expect(policyLink.attributes("rel")).toBe("noopener noreferrer");
     wrapper.unmount();
   });
 

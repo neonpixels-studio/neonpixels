@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from "@vue/test-utils";
 import NeonPixelsPage from "@components/NeonPixelsPage.vue";
 import { PROJECTS, type Project } from "@theme/data/projects";
 import { MAIN_CONTENT_ID } from "@theme/a11y";
+import { PRIVACY_POLICY_URL } from "@theme/routes";
 import { TABBABLE_SELECTOR } from "../utils/tabbable";
 
 // Interactive control classes the global :focus-visible ring lands on.
@@ -265,10 +266,23 @@ describe("NeonPixelsPage", () => {
       expect(relTokens).toContain("noreferrer");
     });
 
-    internalLinks.forEach((internalLink) => {
-      expect(internalLink.attributes("href")).toMatch(/^#/);
-      expect(internalLink.attributes("target")).toBeUndefined();
-    });
+    // The contact form's policy link is the one internal link that opens a new
+    // tab, so a half-typed message survives reading it.
+    internalLinks
+      .filter((link) => link.attributes("href") !== PRIVACY_POLICY_URL)
+      .forEach((internalLink) => {
+        expect(internalLink.attributes("href")).toMatch(/^#/);
+        expect(internalLink.attributes("target")).toBeUndefined();
+      });
+    wrapper.unmount();
+  });
+
+  it("links to the privacy policy from the footer in the same tab", () => {
+    const wrapper = mount(NeonPixelsPage);
+    const policyLink = wrapper.get(`footer a[href="${PRIVACY_POLICY_URL}"]`);
+    expect(policyLink.text()).toBe("privacy policy");
+    expect(policyLink.classes()).toContain("footer-link");
+    expect(policyLink.attributes("target")).toBeUndefined();
     wrapper.unmount();
   });
 

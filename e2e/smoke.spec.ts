@@ -119,6 +119,47 @@ test("hydrates the footer with the server-rendered copyright year", async ({
   expect(pageErrors).toEqual([]);
 });
 
+test("the footer privacy link stays available after declining and opens /privacy", async ({
+  page,
+}) => {
+  const cspViolations = await trackCspViolations(page);
+  const pageErrors = trackPageErrors(page);
+  await stubGtag(page);
+
+  await page.goto("/");
+  await consentBanner(page).getByRole("button", { name: "Decline" }).click();
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "privacy policy" })
+    .click();
+
+  // The client router adds .html (cleanUrls is off); both forms are the page.
+  await expect(page).toHaveURL(/\/privacy(\.html)?$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /privacy/i }),
+  ).toBeVisible();
+  expect(cspViolations).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("the footer privacy link shows under a browser privacy signal", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
+  });
+  await page.goto("/");
+  // novalidate is only set after hydration, when the banner would have shown.
+  await expect(page.locator("form[name='contact']")).toHaveAttribute(
+    "novalidate",
+    "",
+  );
+  await expect(consentBanner(page)).toBeHidden();
+  await expect(
+    page.getByRole("contentinfo").getByRole("link", { name: "privacy policy" }),
+  ).toBeVisible();
+});
+
 test.describe("consent banner", () => {
   test("accept loads gtag, persists, and reloads without the banner", async ({
     page,

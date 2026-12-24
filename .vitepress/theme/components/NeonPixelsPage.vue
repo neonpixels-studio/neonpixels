@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { BRAND_ACCENTS } from "../brand";
+import { PRIVACY_POLICY_URL } from "../routes";
 import { MAIN_CONTENT_ID } from "../a11y";
 import { PROJECTS } from "../data/projects";
 import {
@@ -538,6 +539,11 @@ const GRIMICORN_TERMINAL = [
             class="footer-link text-fg-dim"
             :class="projectStyleClass(project.id, 'accent')"
             >{{ project.name }}{{ project.tld }}</a
+          >
+          <a
+            :href="PRIVACY_POLICY_URL"
+            class="footer-link text-fg-dim [--accent:var(--color-lime)]"
+            >privacy policy</a
           >
         </div>
         <span class="text-fg-dim text-[11.5px]"
