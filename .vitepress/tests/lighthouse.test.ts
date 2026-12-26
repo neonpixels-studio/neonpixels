@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 const ROOT = process.cwd();
@@ -18,6 +19,15 @@ const EXPECTED_MIN_SCORES: Record<string, number> = {
   "categories:accessibility": 0.85,
   "categories:best-practices": 0.95,
   "categories:seo": 0.85,
+};
+// Performance takes the median score. "median-run" judges the one run closest
+// to the median FCP and TTI whatever it scored, so a single blocking spike can
+// be the run it picks. The other categories do not move between runs.
+const EXPECTED_AGGREGATION_METHODS: Record<string, string> = {
+  "categories:performance": "median",
+  "categories:accessibility": "median-run",
+  "categories:best-practices": "median-run",
+  "categories:seo": "median-run",
 };
 // Script-only or test-only dirs config.ts does not import into the build.
 const NON_BUILD_VITEPRESS_DIRS = new Set([
@@ -197,13 +207,71 @@ describe("lighthouse assertions", () => {
   });
 
   it.each(Object.entries(EXPECTED_MIN_SCORES))(
-    "%s is error-level at minScore %s on the median run",
+    "%s is error-level at minScore %s",
     (category, minScore) => {
       const [level, options] = assertions[category];
       expect(level).toBe("error");
-      expect(options).toEqual({ minScore, aggregationMethod: "median-run" });
+      expect(options).toEqual({
+        minScore,
+        aggregationMethod: EXPECTED_AGGREGATION_METHODS[category],
+      });
     },
   );
+});
+
+type Run = { score: number; interactive: number };
+
+// Scores and time-to-interactive values seen on CI runners. TTI varies widely
+// between healthy runs, which leaves a spike run sitting in the middle.
+const FAST_RUN: Run = { score: 1, interactive: 1480 };
+const SLOW_RUN: Run = { score: 0.99, interactive: 2290 };
+const SPIKE_RUN: Run = { score: 0.82, interactive: 1850 };
+const FIRST_CONTENTFUL_PAINT = 600;
+
+// @lhci/utils is what `lhci assert` runs; it is resolved through @lhci/cli, the
+// declared dependency that brings it in.
+function loadLighthouseAssertions() {
+  const requireFromRoot = createRequire(resolve(ROOT, "package.json"));
+  const requireFromCli = createRequire(
+    requireFromRoot.resolve("@lhci/cli/package.json"),
+  );
+  return requireFromCli("@lhci/utils/src/assertions.js");
+}
+
+function lighthouseResult({ score, interactive }: Run) {
+  const url = `${LIGHTHOUSE_ORIGIN}/`;
+  return {
+    finalUrl: url,
+    categories: { performance: { score } },
+    audits: {
+      "first-contentful-paint": { numericValue: FIRST_CONTENTFUL_PAINT },
+      interactive: { numericValue: interactive },
+    },
+  };
+}
+
+function performanceFailures(runs: Run[]) {
+  const assertion =
+    lighthouseConfig.ci.assert.assertions["categories:performance"];
+  return loadLighthouseAssertions().getAllAssertionResults(
+    { assertions: { "categories:performance": assertion } },
+    runs.map(lighthouseResult),
+  );
+}
+
+describe("lighthouse performance aggregation", () => {
+  it("passes when one run of three has a blocking spike", () => {
+    expect(performanceFailures([FAST_RUN, SPIKE_RUN, SLOW_RUN])).toEqual([]);
+  });
+
+  it.each([
+    ["two runs of three", [SPIKE_RUN, SPIKE_RUN, SLOW_RUN]],
+    ["every run", [SPIKE_RUN, SPIKE_RUN, SPIKE_RUN]],
+  ])("fails when %s score below the threshold", (_label, runs) => {
+    expect(performanceFailures(runs)).toEqual([
+      expect.objectContaining({ actual: SPIKE_RUN.score, level: "error" }),
+    ]);
+  });
 });
 
 describe("lighthouse change detection", () => {
