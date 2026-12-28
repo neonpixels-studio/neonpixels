@@ -209,6 +209,12 @@ daily live-site check (`.vitepress/health/checkLiveSite.ts`, run by
 `contact` form with its hidden `form-name` input and no `data-netlify` attribute. It
 never submits the form.
 
+The same check fails if `/` or `/privacy` is served with a `noindex` `X-Robots-Tag`, or
+without HSTS, `nosniff`, `Cross-Origin-Opener-Policy: same-origin` or
+`Cross-Origin-Resource-Policy: same-origin`, and if `/dashboard` or `/dashboard/*` stops
+answering with a 301 to `dashboard.neonpixels.dev` (keeping the path). Change the check
+along with any of those rules.
+
 ### Error reporting (Sentry)
 
 Browser errors are reported to [Sentry](https://sentry.io) with `@sentry/vue`,

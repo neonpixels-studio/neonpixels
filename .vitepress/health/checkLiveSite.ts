@@ -13,11 +13,19 @@ import { describeContactFormFailure } from "./contactForm.ts";
 const SITE_ORIGIN = "https://neonpixels.dev";
 const LEGACY_ORIGINS = ["https://neonpixels.io", "https://www.neonpixels.io"];
 const PAGE_PATHS = ["/", "/privacy"];
+const DASHBOARD_PATH = "/dashboard";
+const DASHBOARD_ORIGIN = "https://dashboard.neonpixels.dev";
 const UNKNOWN_PATH = "/live-site-check-unknown-path";
 const SECURITY_TXT_PATH = "/.well-known/security.txt";
 // Two segments, so a redirect that drops or truncates the path is caught.
 const REDIRECT_PROBE_PATH = "/live-site-check/kept-path";
-const CSP_HEADER = "content-security-policy";
+// HSTS with max-age=0 tells the browser to forget the rule, so it counts as lost.
+const HSTS_ENABLED_PATTERN = /\bmax-age\s*=\s*"?0*[1-9]/i;
+// "none" is shorthand for "noindex, nofollow", optionally after a crawler name.
+// "max-image-preview:none" only limits previews, so it is allowed.
+const NOINDEX_PATTERN =
+  /\bnoindex\b|(?:^|,)\s*(?:(?!max-image-preview\s*:)[\w-]+\s*:\s*)?none\s*(?:,|$)/i;
+const SAME_ORIGIN = "same-origin";
 const CONTACT_LINE_PATTERN = /^contact:[ \t]*\S+/im;
 const OK_STATUS = 200;
 const NOT_FOUND_STATUS = 404;
@@ -55,6 +63,34 @@ export type AssertionResult = {
   failure: string | null;
 };
 
+type HeaderRule = {
+  header: string;
+  // Receives "" when the header is absent.
+  passes: (_value: string) => boolean;
+};
+
+function equalsIgnoringCase(expected: string) {
+  return (value: string) => value.toLowerCase() === expected;
+}
+
+const PAGE_HEADER_RULES: HeaderRule[] = [
+  { header: "Content-Security-Policy", passes: (value) => value !== "" },
+  {
+    header: "Strict-Transport-Security",
+    passes: (value) => HSTS_ENABLED_PATTERN.test(value),
+  },
+  { header: "X-Content-Type-Options", passes: equalsIgnoringCase("nosniff") },
+  {
+    header: "Cross-Origin-Opener-Policy",
+    passes: equalsIgnoringCase(SAME_ORIGIN),
+  },
+  {
+    header: "Cross-Origin-Resource-Policy",
+    passes: equalsIgnoringCase(SAME_ORIGIN),
+  },
+  { header: "X-Robots-Tag", passes: (value) => !NOINDEX_PATTERN.test(value) },
+];
+
 function describeStatus(response: LiveResponse, expected: number) {
   if (response.status === expected) {
     return null;
@@ -62,15 +98,29 @@ function describeStatus(response: LiveResponse, expected: number) {
   return `expected HTTP ${expected}, got HTTP ${response.status}`;
 }
 
+function describeHeader(
+  response: LiveResponse,
+  { header, passes }: HeaderRule,
+) {
+  const value = response.headers.get(header)?.trim() ?? "";
+  if (passes(value)) {
+    return null;
+  }
+  if (!value) {
+    return `no ${header} header`;
+  }
+  return `unexpected ${header} header: ${value}`;
+}
+
 export function evaluatePage(response: LiveResponse) {
   const statusFailure = describeStatus(response, OK_STATUS);
   if (statusFailure) {
     return statusFailure;
   }
-  if (!response.headers.get(CSP_HEADER)?.trim()) {
-    return "no Content-Security-Policy header";
-  }
-  return null;
+  const headerFailures = PAGE_HEADER_RULES.map((rule) =>
+    describeHeader(response, rule),
+  ).filter(Boolean);
+  return headerFailures.join("; ") || null;
 }
 
 export function evaluateContactForm(response: LiveResponse) {
@@ -111,7 +161,7 @@ export function evaluateRedirect(expectedLocation: string): Evaluate {
 
 export function buildAssertions(): Assertion[] {
   const pages = PAGE_PATHS.map((path) => ({
-    name: `${path} answers 200 with a Content-Security-Policy header`,
+    name: `${path} answers 200, is indexable and keeps its security headers`,
     url: `${SITE_ORIGIN}${path}`,
     evaluate: evaluatePage,
   }));
@@ -120,6 +170,19 @@ export function buildAssertions(): Assertion[] {
     url: `${origin}${REDIRECT_PROBE_PATH}`,
     evaluate: evaluateRedirect(`${SITE_ORIGIN}${REDIRECT_PROBE_PATH}`),
   }));
+  // Netlify adds the trailing slash to the bare origin in netlify.toml.
+  const dashboardRedirects = [
+    {
+      name: `${DASHBOARD_PATH} redirects with a 301 to the dashboard app`,
+      url: `${SITE_ORIGIN}${DASHBOARD_PATH}`,
+      evaluate: evaluateRedirect(`${DASHBOARD_ORIGIN}/`),
+    },
+    {
+      name: `${DASHBOARD_PATH}/* redirects with a 301 and keeps the path`,
+      url: `${SITE_ORIGIN}${DASHBOARD_PATH}${REDIRECT_PROBE_PATH}`,
+      evaluate: evaluateRedirect(`${DASHBOARD_ORIGIN}${REDIRECT_PROBE_PATH}`),
+    },
+  ];
   return [
     ...pages,
     {
@@ -138,6 +201,7 @@ export function buildAssertions(): Assertion[] {
       evaluate: evaluateSecurityTxt,
     },
     ...redirects,
+    ...dashboardRedirects,
   ];
 }
 

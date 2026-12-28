@@ -18,7 +18,13 @@ import {
 } from "../../health/checkLiveSite";
 
 const NO_DELAY = 0;
-const CSP = { "content-security-policy": "default-src 'self'" };
+const PAGE_HEADERS = {
+  "content-security-policy": "default-src 'self'",
+  "strict-transport-security": "max-age=63072000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-resource-policy": "same-origin",
+};
 const LOCATION = "https://neonpixels.dev/live-site-check/kept-path";
 // As Netlify serves a form it registered: single quotes, no data-netlify.
 const REGISTERED_FORM = `<form method='POST' name='contact'><input type="hidden" name="form-name" value="contact"></form>`;
@@ -37,6 +43,12 @@ function fetched({ status, headers, body }: LiveResponse) {
 
 function healthyResponse(url: string) {
   const { hostname, pathname } = new URL(url);
+  if (hostname === "neonpixels.dev" && pathname.startsWith("/dashboard")) {
+    const rest = pathname.slice("/dashboard".length) || "/";
+    return response(301, {
+      location: `https://dashboard.neonpixels.dev${rest}`,
+    });
+  }
   if (hostname !== "neonpixels.dev") {
     return response(301, { location: `https://neonpixels.dev${pathname}` });
   }
@@ -44,10 +56,10 @@ function healthyResponse(url: string) {
     return response(200, {}, "Contact: mailto:info@neonpixels.dev\n");
   }
   if (pathname === "/") {
-    return response(200, CSP, REGISTERED_FORM);
+    return response(200, PAGE_HEADERS, REGISTERED_FORM);
   }
   if (pathname === "/privacy") {
-    return response(200, CSP);
+    return response(200, PAGE_HEADERS);
   }
   return response(404);
 }
@@ -60,21 +72,70 @@ const PAGE: Assertion = {
 
 describe("evaluatePage", () => {
   it("passes a 200 with a policy", () => {
-    expect(evaluatePage(response(200, CSP))).toBeNull();
+    expect(evaluatePage(response(200, PAGE_HEADERS))).toBeNull();
   });
 
   it("fails on another status", () => {
-    expect(evaluatePage(response(500, CSP))).toBe(
+    expect(evaluatePage(response(500, PAGE_HEADERS))).toBe(
       "expected HTTP 200, got HTTP 500",
     );
   });
 
-  it.each<Record<string, string>>([
-    {},
-    { "content-security-policy": " " },
-    { "content-security-policy-report-only": "default-src 'self'" },
-  ])("fails without an enforced policy: %o", (headers) => {
-    expect(evaluatePage(response(200, headers))).toBe(
+  it.each([
+    "content-security-policy",
+    "strict-transport-security",
+    "x-content-type-options",
+    "cross-origin-opener-policy",
+    "cross-origin-resource-policy",
+  ])("fails and names a missing %s header", (header) => {
+    const headers = new Headers(PAGE_HEADERS);
+    headers.delete(header);
+    const failure = evaluatePage({ status: 200, headers, body: "" });
+    expect(failure?.toLowerCase()).toBe(`no ${header} header`);
+  });
+
+  it.each([
+    ["Content-Security-Policy", " ", "no Content-Security-Policy header"],
+    ["Strict-Transport-Security", "max-age=0", "unexpected"],
+    ["Strict-Transport-Security", "includeSubDomains", "unexpected"],
+    ["X-Content-Type-Options", "sniff", "unexpected"],
+    ["Cross-Origin-Opener-Policy", "unsafe-none", "unexpected"],
+    ["Cross-Origin-Resource-Policy", "cross-origin", "unexpected"],
+    ["X-Robots-Tag", "noindex", "unexpected"],
+    ["X-Robots-Tag", "googlebot: NOINDEX, nofollow", "unexpected"],
+    ["X-Robots-Tag", "none", "unexpected"],
+    ["X-Robots-Tag", "googlebot: none", "unexpected"],
+    ["X-Robots-Tag", "max-image-preview:none, none", "unexpected"],
+    ["X-Robots-Tag", "none, noarchive", "unexpected"],
+    ["X-Robots-Tag", "noarchive, googlebot: none", "unexpected"],
+  ])("fails and names %s: %s", (header, value, expected) => {
+    const headers = new Headers(PAGE_HEADERS);
+    headers.set(header, value);
+    const failure = evaluatePage({ status: 200, headers, body: "" });
+    expect(failure).toContain(expected);
+    expect(failure).toContain(header);
+  });
+
+  it.each([
+    "all",
+    "max-image-preview:none",
+    "googlebot: max-image-preview:none",
+  ])("passes an indexable X-Robots-Tag: %s", (value) => {
+    const headers = { ...PAGE_HEADERS, "x-robots-tag": value };
+    expect(evaluatePage(response(200, headers))).toBeNull();
+  });
+
+  it("names every wrong header at once", () => {
+    const failure = evaluatePage(response(200, { "x-robots-tag": "noindex" }));
+    expect(failure).toContain("no Strict-Transport-Security header");
+    expect(failure).toContain("unexpected X-Robots-Tag header: noindex");
+  });
+
+  it("does not accept a report-only policy", () => {
+    const headers = new Headers(PAGE_HEADERS);
+    headers.delete("content-security-policy");
+    headers.set("content-security-policy-report-only", "default-src 'self'");
+    expect(evaluatePage({ status: 200, headers, body: "" })).toBe(
       "no Content-Security-Policy header",
     );
   });
@@ -154,7 +215,7 @@ describe("evaluateRedirect", () => {
 });
 
 describe("buildAssertions", () => {
-  it("covers both pages, the contact form, the 404, security.txt and both .io hosts", () => {
+  it("covers both pages, the contact form, the 404, security.txt, both .io hosts and /dashboard", () => {
     expect(buildAssertions().map((assertion) => assertion.url)).toEqual([
       "https://neonpixels.dev/",
       "https://neonpixels.dev/privacy",
@@ -163,13 +224,17 @@ describe("buildAssertions", () => {
       "https://neonpixels.dev/.well-known/security.txt",
       "https://neonpixels.io/live-site-check/kept-path",
       "https://www.neonpixels.io/live-site-check/kept-path",
+      "https://neonpixels.dev/dashboard",
+      "https://neonpixels.dev/dashboard/live-site-check/kept-path",
     ]);
   });
 });
 
 describe("checkAssertion", () => {
   it("reads redirects without following them, with a timeout", async () => {
-    const fetchImpl = vi.fn<FetchLike>(async () => fetched(response(200, CSP)));
+    const fetchImpl = vi.fn<FetchLike>(async () =>
+      fetched(response(200, PAGE_HEADERS)),
+    );
     await checkAssertion(PAGE, fetchImpl, NO_DELAY);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0][1].redirect).toBe("manual");
@@ -180,7 +245,7 @@ describe("checkAssertion", () => {
     const fetchImpl = vi
       .fn<FetchLike>()
       .mockRejectedValueOnce(new Error("reset"))
-      .mockResolvedValue(fetched(response(200, CSP)));
+      .mockResolvedValue(fetched(response(200, PAGE_HEADERS)));
     const result = await checkAssertion(PAGE, fetchImpl, NO_DELAY);
     expect(result.failure).toBeNull();
   });
@@ -189,7 +254,7 @@ describe("checkAssertion", () => {
     const fetchImpl = vi
       .fn<FetchLike>()
       .mockResolvedValueOnce(fetched(response(502)))
-      .mockResolvedValue(fetched(response(200, CSP)));
+      .mockResolvedValue(fetched(response(200, PAGE_HEADERS)));
     const result = await checkAssertion(PAGE, fetchImpl, NO_DELAY);
     expect(result.failure).toBeNull();
     expect(fetchImpl).toHaveBeenCalledTimes(2);
@@ -208,7 +273,7 @@ describe("checkAssertion", () => {
 
   it("treats a body that cannot be read as a failed request", async () => {
     const fetchImpl = vi.fn<FetchLike>(async () => ({
-      ...fetched(response(200, CSP)),
+      ...fetched(response(200, PAGE_HEADERS)),
       text: () => Promise.reject(new Error("aborted")),
     }));
     const result = await checkAssertion(PAGE, fetchImpl, NO_DELAY);
@@ -252,7 +317,7 @@ describe("run (exit code gate)", () => {
       url === "https://neonpixels.dev/"
         ? response(
             200,
-            CSP,
+            PAGE_HEADERS,
             REGISTERED_FORM.replace("<form", '<form data-netlify="true"'),
           )
         : healthyResponse(url),
@@ -277,5 +342,33 @@ describe("run (exit code gate)", () => {
     expect(output).toContain("FAIL neonpixels.io redirects");
     expect(output).toContain("FAIL www.neonpixels.io redirects");
     expect(output).not.toContain("OK ");
+  });
+
+  it.each([
+    [
+      "the /dashboard redirect is gone",
+      "https://neonpixels.dev/dashboard",
+      response(404),
+      "FAIL /dashboard redirects",
+    ],
+    [
+      "a deep /dashboard path is dropped",
+      "https://neonpixels.dev/dashboard/live-site-check/kept-path",
+      response(301, { location: "https://dashboard.neonpixels.dev/" }),
+      "FAIL /dashboard/* redirects",
+    ],
+    [
+      "production is noindexed",
+      "https://neonpixels.dev/privacy",
+      response(200, { ...PAGE_HEADERS, "x-robots-tag": "noindex" }),
+      "unexpected X-Robots-Tag header: noindex",
+    ],
+  ])("fails the run when %s", async (name, brokenUrl, broken, expected) => {
+    const { exitCode, outputPath } = await runWith(
+      name.replace(/\W+/g, "-"),
+      (url) => (url === brokenUrl ? broken : healthyResponse(url)),
+    );
+    expect(exitCode).toBe(1);
+    expect(readFileSync(outputPath, "utf8")).toContain(expected);
   });
 });
