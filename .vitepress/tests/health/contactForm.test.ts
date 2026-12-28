@@ -49,6 +49,22 @@ describe("describeContactFormFailure", () => {
       "a form inside a script",
       `<script><form name="contact">${INPUT}</form></script>`,
     ],
+    [
+      "a duplicate name attribute, where the first wins",
+      `<form name="other" name="contact">${INPUT}</form>`,
+    ],
+    [
+      "a form inside a template",
+      `<template><form name="contact">${INPUT}</form></template>`,
+    ],
+    [
+      "a form inside a textarea",
+      `<textarea><form name="contact">${INPUT}</form></textarea>`,
+    ],
+    [
+      "a form inside a style",
+      `<style><form name="contact">${INPUT}</form></style>`,
+    ],
   ])("fails without the form: %s", (_case, form) => {
     expect(describeContactFormFailure(page(form))).toBe(NO_FORM);
   });

@@ -30,9 +30,10 @@ function parseAttributes(source: string) {
     const [, rawName, doubleQuoted, singleQuoted, unquoted] = match;
     const name = rawName.toLowerCase();
     // As in browsers, the first of two same-named attributes wins.
-    if (!attributes.has(name)) {
-      attributes.set(name, doubleQuoted ?? singleQuoted ?? unquoted ?? "");
+    if (attributes.has(name)) {
+      continue;
     }
+    attributes.set(name, doubleQuoted ?? singleQuoted ?? unquoted ?? "");
   }
   return attributes;
 }
