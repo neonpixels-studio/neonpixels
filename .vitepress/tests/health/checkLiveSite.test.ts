@@ -105,6 +105,9 @@ describe("evaluatePage", () => {
     ["X-Robots-Tag", "googlebot: NOINDEX, nofollow", "unexpected"],
     ["X-Robots-Tag", "none", "unexpected"],
     ["X-Robots-Tag", "googlebot: none", "unexpected"],
+    ["X-Robots-Tag", "max-image-preview:none, none", "unexpected"],
+    ["X-Robots-Tag", "none, noarchive", "unexpected"],
+    ["X-Robots-Tag", "noarchive, googlebot: none", "unexpected"],
   ])("fails and names %s: %s", (header, value, expected) => {
     const headers = new Headers(PAGE_HEADERS);
     headers.set(header, value);

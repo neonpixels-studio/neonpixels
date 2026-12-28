@@ -25,6 +25,7 @@ const HSTS_ENABLED_PATTERN = /\bmax-age\s*=\s*"?0*[1-9]/i;
 // "max-image-preview:none" only limits previews, so it is allowed.
 const NOINDEX_PATTERN =
   /\bnoindex\b|(?:^|,)\s*(?:(?!max-image-preview\s*:)[\w-]+\s*:\s*)?none\s*(?:,|$)/i;
+const SAME_ORIGIN = "same-origin";
 const CONTACT_LINE_PATTERN = /^contact:[ \t]*\S+/im;
 const OK_STATUS = 200;
 const NOT_FOUND_STATUS = 404;
@@ -68,23 +69,24 @@ type HeaderRule = {
   passes: (_value: string) => boolean;
 };
 
+function equalsIgnoringCase(expected: string) {
+  return (value: string) => value.toLowerCase() === expected;
+}
+
 const PAGE_HEADER_RULES: HeaderRule[] = [
   { header: "Content-Security-Policy", passes: (value) => value !== "" },
   {
     header: "Strict-Transport-Security",
     passes: (value) => HSTS_ENABLED_PATTERN.test(value),
   },
-  {
-    header: "X-Content-Type-Options",
-    passes: (value) => value.toLowerCase() === "nosniff",
-  },
+  { header: "X-Content-Type-Options", passes: equalsIgnoringCase("nosniff") },
   {
     header: "Cross-Origin-Opener-Policy",
-    passes: (value) => value.toLowerCase() === "same-origin",
+    passes: equalsIgnoringCase(SAME_ORIGIN),
   },
   {
     header: "Cross-Origin-Resource-Policy",
-    passes: (value) => value.toLowerCase() === "same-origin",
+    passes: equalsIgnoringCase(SAME_ORIGIN),
   },
   { header: "X-Robots-Tag", passes: (value) => !NOINDEX_PATTERN.test(value) },
 ];
