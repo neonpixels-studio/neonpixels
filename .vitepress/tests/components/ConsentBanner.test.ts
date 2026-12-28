@@ -11,6 +11,7 @@ import {
 } from "@theme/analytics/analyticsConsent";
 import { GA_MEASUREMENT_ID } from "@theme/analytics/loadGoogleAnalytics";
 import { PRIVACY_POLICY_URL } from "@theme/routes";
+import { RESERVED_BOTTOM_PROPERTY } from "@theme/utils/reserveBottomSpace";
 
 type StoredChoice = "granted" | "denied";
 
@@ -391,5 +392,22 @@ describe("ConsentBanner", () => {
     expect(acceptButton).toBeDefined();
     expect(document.activeElement).toBe(acceptButton?.element);
     wrapper.unmount();
+  });
+
+  it("reserves page space only while the prompt is open", async () => {
+    const reservedSpace = () =>
+      document.documentElement.style.getPropertyValue(RESERVED_BOTTOM_PROPERTY);
+    const wrapper = mount(ConsentBanner);
+    await wrapper.vm.$nextTick();
+    expect(reservedSpace()).toMatch(/^\d+px$/);
+
+    await wrapper.findAll("button")[1].trigger("click"); // Decline
+    expect(reservedSpace()).toBe("");
+
+    await wrapper.get("button").trigger("click"); // Manage choice
+    expect(reservedSpace()).toMatch(/^\d+px$/);
+
+    wrapper.unmount();
+    expect(reservedSpace()).toBe("");
   });
 });

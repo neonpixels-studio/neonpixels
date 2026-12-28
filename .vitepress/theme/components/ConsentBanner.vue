@@ -15,6 +15,7 @@ import {
   hasStoredGrant,
 } from "../analytics/analyticsConsent";
 import { PRIVACY_POLICY_URL } from "../routes";
+import { useReservedBottomSpace } from "../utils/reserveBottomSpace";
 
 const SERVICE_LABELS: Record<ConsentService, string> = {
   analytics: "Google Analytics",
@@ -39,6 +40,11 @@ const canManageChoice = ref(false);
 
 const acceptButtonRef = ref<HTMLButtonElement | null>(null);
 const manageButtonRef = ref<HTMLButtonElement | null>(null);
+
+// The open prompt is fixed over the end of the page, so the page has to leave
+// room for it. The small manage control reserves nothing.
+const bannerRef = ref<HTMLDivElement | null>(null);
+useReservedBottomSpace(bannerRef);
 
 // Assigned inside onMounted, never at setup() top level: createSiteConsent()
 // reads `navigator` and `window.localStorage`, and VitePress's SSG build runs
@@ -136,6 +142,7 @@ function reopenBanner() {
 <template>
   <div
     v-if="isVisible"
+    ref="bannerRef"
     role="region"
     aria-label="Analytics consent"
     aria-live="polite"
