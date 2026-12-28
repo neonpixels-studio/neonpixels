@@ -21,8 +21,10 @@ const SECURITY_TXT_PATH = "/.well-known/security.txt";
 const REDIRECT_PROBE_PATH = "/live-site-check/kept-path";
 // HSTS with max-age=0 tells the browser to forget the rule, so it counts as lost.
 const HSTS_ENABLED_PATTERN = /\bmax-age\s*=\s*"?0*[1-9]/i;
-// "none" is shorthand for "noindex, nofollow".
-const NOINDEX_PATTERN = /\bnoindex\b|(?:^|,)\s*none\s*(?:,|$)/i;
+// "none" is shorthand for "noindex, nofollow", optionally after a crawler name.
+// "max-image-preview:none" only limits previews, so it is allowed.
+const NOINDEX_PATTERN =
+  /\bnoindex\b|(?:^|,)\s*(?:(?!max-image-preview\s*:)[\w-]+\s*:\s*)?none\s*(?:,|$)/i;
 const CONTACT_LINE_PATTERN = /^contact:[ \t]*\S+/im;
 const OK_STATUS = 200;
 const NOT_FOUND_STATUS = 404;

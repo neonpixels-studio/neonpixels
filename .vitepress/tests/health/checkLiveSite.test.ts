@@ -104,6 +104,7 @@ describe("evaluatePage", () => {
     ["X-Robots-Tag", "noindex", "unexpected"],
     ["X-Robots-Tag", "googlebot: NOINDEX, nofollow", "unexpected"],
     ["X-Robots-Tag", "none", "unexpected"],
+    ["X-Robots-Tag", "googlebot: none", "unexpected"],
   ])("fails and names %s: %s", (header, value, expected) => {
     const headers = new Headers(PAGE_HEADERS);
     headers.set(header, value);
@@ -112,13 +113,14 @@ describe("evaluatePage", () => {
     expect(failure).toContain(header);
   });
 
-  it.each(["all", "max-image-preview:none"])(
-    "passes an indexable X-Robots-Tag: %s",
-    (value) => {
-      const headers = { ...PAGE_HEADERS, "x-robots-tag": value };
-      expect(evaluatePage(response(200, headers))).toBeNull();
-    },
-  );
+  it.each([
+    "all",
+    "max-image-preview:none",
+    "googlebot: max-image-preview:none",
+  ])("passes an indexable X-Robots-Tag: %s", (value) => {
+    const headers = { ...PAGE_HEADERS, "x-robots-tag": value };
+    expect(evaluatePage(response(200, headers))).toBeNull();
+  });
 
   it("names every wrong header at once", () => {
     const failure = evaluatePage(response(200, { "x-robots-tag": "noindex" }));
