@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import {
   buildAssertions,
   checkAssertion,
+  evaluateContactForm,
   evaluateNotFound,
   evaluatePage,
   evaluateRedirect,
@@ -19,6 +20,8 @@ import {
 const NO_DELAY = 0;
 const CSP = { "content-security-policy": "default-src 'self'" };
 const LOCATION = "https://neonpixels.dev/live-site-check/kept-path";
+// As Netlify serves a form it registered: single quotes, no data-netlify.
+const REGISTERED_FORM = `<form method='POST' name='contact'><input type="hidden" name="form-name" value="contact"></form>`;
 
 function response(
   status: number,
@@ -40,7 +43,10 @@ function healthyResponse(url: string) {
   if (pathname === "/.well-known/security.txt") {
     return response(200, {}, "Contact: mailto:info@neonpixels.dev\n");
   }
-  if (pathname === "/" || pathname === "/privacy") {
+  if (pathname === "/") {
+    return response(200, CSP, REGISTERED_FORM);
+  }
+  if (pathname === "/privacy") {
     return response(200, CSP);
   }
   return response(404);
@@ -71,6 +77,22 @@ describe("evaluatePage", () => {
     expect(evaluatePage(response(200, headers))).toBe(
       "no Content-Security-Policy header",
     );
+  });
+});
+
+describe("evaluateContactForm", () => {
+  it("passes a registered form", () => {
+    expect(evaluateContactForm(response(200, {}, REGISTERED_FORM))).toBeNull();
+  });
+
+  it("fails on another status, even with the form in the body", () => {
+    expect(evaluateContactForm(response(500, {}, REGISTERED_FORM))).toBe(
+      "expected HTTP 200, got HTTP 500",
+    );
+  });
+
+  it("fails on a page without the form", () => {
+    expect(evaluateContactForm(response(200))).toBe("no form named contact");
   });
 });
 
@@ -132,10 +154,11 @@ describe("evaluateRedirect", () => {
 });
 
 describe("buildAssertions", () => {
-  it("covers both pages, the 404, security.txt and both .io hosts", () => {
+  it("covers both pages, the contact form, the 404, security.txt and both .io hosts", () => {
     expect(buildAssertions().map((assertion) => assertion.url)).toEqual([
       "https://neonpixels.dev/",
       "https://neonpixels.dev/privacy",
+      "https://neonpixels.dev/",
       "https://neonpixels.dev/live-site-check-unknown-path",
       "https://neonpixels.dev/.well-known/security.txt",
       "https://neonpixels.io/live-site-check/kept-path",
@@ -222,6 +245,22 @@ describe("run (exit code gate)", () => {
     const { exitCode, outputPath } = await runWith("ok", healthyResponse);
     expect(exitCode).toBe(0);
     expect(() => readFileSync(outputPath, "utf8")).toThrow(/ENOENT/);
+  });
+
+  it("fails the run when Netlify did not process the form", async () => {
+    const { exitCode, outputPath } = await runWith("unprocessed", (url) =>
+      url === "https://neonpixels.dev/"
+        ? response(
+            200,
+            CSP,
+            REGISTERED_FORM.replace("<form", '<form data-netlify="true"'),
+          )
+        : healthyResponse(url),
+    );
+    expect(exitCode).toBe(1);
+    expect(readFileSync(outputPath, "utf8")).toContain(
+      "a data-netlify attribute is still present",
+    );
   });
 
   it("returns 1 and names each failed assertion", async () => {

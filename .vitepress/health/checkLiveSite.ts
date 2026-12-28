@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 
 import { describeError, sleep, writeStepSummary } from "./checkProjectUrls.ts";
+import { describeContactFormFailure } from "./contactForm.ts";
 
 // Scheduled smoke check of the deployed site: it shows that the rules in
 // netlify.toml and the generated _headers file work on Netlify, which the e2e
@@ -72,6 +73,13 @@ export function evaluatePage(response: LiveResponse) {
   return null;
 }
 
+export function evaluateContactForm(response: LiveResponse) {
+  return (
+    describeStatus(response, OK_STATUS) ??
+    describeContactFormFailure(response.body)
+  );
+}
+
 export function evaluateNotFound(response: LiveResponse) {
   return describeStatus(response, NOT_FOUND_STATUS);
 }
@@ -114,6 +122,11 @@ export function buildAssertions(): Assertion[] {
   }));
   return [
     ...pages,
+    {
+      name: "/ serves a contact form that Netlify registered",
+      url: `${SITE_ORIGIN}/`,
+      evaluate: evaluateContactForm,
+    },
     {
       name: "an unknown path answers 404",
       url: `${SITE_ORIGIN}${UNKNOWN_PATH}`,

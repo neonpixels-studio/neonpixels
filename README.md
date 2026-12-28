@@ -203,6 +203,12 @@ auto-detects the form from the deployed HTML. To receive submissions by email, e
 notifications once per site: Netlify dashboard → Site configuration → Forms →
 Form notifications.
 
+If form detection is turned off, submissions fail while local tests stay green, so the
+daily live-site check (`.vitepress/health/checkLiveSite.ts`, run by
+`project-url-check.yml`) reads the deployed homepage and fails unless it serves the
+`contact` form with its hidden `form-name` input and no `data-netlify` attribute. It
+never submits the form.
+
 ### Error reporting (Sentry)
 
 Browser errors are reported to [Sentry](https://sentry.io) with `@sentry/vue`,
