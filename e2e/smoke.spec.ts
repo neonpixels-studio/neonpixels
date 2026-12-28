@@ -133,12 +133,29 @@ test("the footer privacy link stays available after declining and opens /privacy
     .getByRole("link", { name: "privacy policy" })
     .click();
 
-  // The client router adds .html (cleanUrls is off); both forms are the page.
-  await expect(page).toHaveURL(/\/privacy(\.html)?$/);
+  await expect(page).toHaveURL("/privacy");
   await expect(
     page.getByRole("heading", { level: 1, name: /privacy/i }),
   ).toBeVisible();
   expect(cspViolations).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("an old /privacy.html address serves the policy, canonical /privacy", async ({
+  page,
+}) => {
+  const pageErrors = trackPageErrors(page);
+  await stubGtag(page);
+
+  await page.goto("/privacy.html");
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: /privacy/i }),
+  ).toBeVisible();
+  await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
+    "href",
+    "https://neonpixels.dev/privacy",
+  );
   expect(pageErrors).toEqual([]);
 });
 

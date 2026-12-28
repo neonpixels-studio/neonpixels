@@ -45,6 +45,8 @@
 # redirecting, so the URL bar stays on /privacy instead of visibly bouncing
 # to /privacy.html - this doesn't depend on Netlify's separate "Pretty URLs"
 # post-processing setting being enabled.
+# A direct /privacy.html request still serves the file, whose canonical link
+# is /privacy (cleanUrls in .vitepress/config.ts).
 [[redirects]]
   from = "/privacy"
   to = "/privacy.html"

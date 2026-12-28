@@ -61,7 +61,7 @@ function auditedPaths(): string[] {
   );
 }
 
-// The site builds with cleanUrls off, so /privacy.html is the file in dist.
+// Lighthouse's static server does no rewrites, so it audits the file name in dist.
 function sourceFileForPath(pathname: string) {
   if (pathname === HOME_PATH) {
     return HOME_PAGE_SOURCE;
