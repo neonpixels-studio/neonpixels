@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 // test cannot check that the date was really bumped, so review should).
 // Nothing here depends on git history or the build clock.
 interface PageLastModified {
-  // Path as VitePress lists it in the sitemap: "" for home, "privacy.html" otherwise.
+  // Path as VitePress lists it in the sitemap: "" for home, "privacy" otherwise.
   urlPath: string;
   lastmod: string;
   sources: string[];
@@ -39,7 +39,7 @@ export const PAGE_LAST_MODIFIED: PageLastModified[] = [
       "8939380944e100f0e841397a6dd594c3077a8ad85aa5b9ba3c57aa1929c73fe0",
   },
   {
-    urlPath: "privacy.html",
+    urlPath: "privacy",
     lastmod: "2026-12-13",
     sources: [
       "privacy.md",

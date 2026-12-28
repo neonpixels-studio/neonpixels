@@ -114,6 +114,9 @@ export default defineConfig({
   title: "Neon Pixels",
   description: DESCRIPTION,
   lang: "en-US",
+  // One address per page: links, canonical, og:url and the sitemap drop .html.
+  // netlify.toml rewrites /privacy to the built privacy.html file.
+  cleanUrls: true,
   // The site is dark-only (see the color-scheme meta tag and style.css), so there
   // is no light/dark switch. With the default `appearance: true`, VitePress's
   // useData() builds a color-mode ref that injects a runtime <style> element (a

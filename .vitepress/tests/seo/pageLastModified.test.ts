@@ -40,7 +40,7 @@ describe("addPageLastModified", () => {
       sourcesHash: "",
     },
     {
-      urlPath: "privacy.html",
+      urlPath: "privacy",
       lastmod: "2026-03-04",
       sources: [],
       sourcesHash: "",
@@ -50,8 +50,8 @@ describe("addPageLastModified", () => {
   it.each([
     ["", "2026-01-02"],
     ["/", "2026-01-02"],
-    ["privacy.html", "2026-03-04"],
-    ["/privacy.html", "2026-03-04"],
+    ["privacy", "2026-03-04"],
+    ["/privacy", "2026-03-04"],
   ])("sets lastmod for %j", (url, lastmod) => {
     expect(addPageLastModified([{ url }], pages)).toEqual([{ url, lastmod }]);
   });

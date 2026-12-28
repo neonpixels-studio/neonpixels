@@ -75,6 +75,7 @@ const SETTLE_TIMEOUT_MS = 10_000;
 const SETTLE_POLL_MS = 50;
 const HTTPS_PROTOCOL = "https:";
 const SITE_ORIGIN_URL = "https://neonpixels.dev";
+const PRIVACY_PAGE_URL = `${SITE_ORIGIN_URL}/privacy`;
 const HOME_TITLE = "Neon Pixels — We build the missing apps";
 
 const JSON_LD_BLOCK_PATTERN =
@@ -628,16 +629,20 @@ describe("hero font preload", () => {
       );
     });
 
-    it("canonicalizes to itself, not the homepage", () => {
-      const href = canonicalHref(privacyHead);
-      expect(href).not.toBeNull();
-      expect(href).not.toBe(canonicalHref(builtHead));
-      expect(new URL(href!).pathname).toMatch(/^\/privacy(\.html)?$/);
+    it("canonicalizes to /privacy, without .html", () => {
+      expect(canonicalHref(privacyHead)).toBe(PRIVACY_PAGE_URL);
     });
 
-    it("canonicalizes to a URL the sitemap also lists", () => {
+    it("shares /privacy as its og:url", () => {
+      expect(metaContent(privacyHead, OG_ATTRIBUTE, "og:url")).toBe(
+        PRIVACY_PAGE_URL,
+      );
+    });
+
+    it("is listed in the sitemap as /privacy only", () => {
       const sitemap = readFileSync(resolve(buildOutDir, SITEMAP_FILE), "utf8");
-      expect(sitemap).toContain(`<loc>${canonicalHref(privacyHead)}</loc>`);
+      expect(sitemap).toContain(`<loc>${PRIVACY_PAGE_URL}</loc>`);
+      expect(sitemap).not.toContain(HTML_EXTENSION);
     });
 
     it("lists each page's committed lastmod in the sitemap", () => {
