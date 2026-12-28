@@ -86,7 +86,14 @@ function replayEarlyError(earlyError: EarlyError) {
   }
   // The SDK's Vue errorHandler rethrows, so component errors are captured here.
   captureException(earlyError.error, {
-    captureContext: { contexts: { vue: { lifecycleHook: earlyError.info } } },
+    captureContext: {
+      contexts: {
+        vue: {
+          componentName: earlyError.componentName,
+          lifecycleHook: earlyError.info,
+        },
+      },
+    },
     mechanism: { type: "auto.function.vue.error_handler", handled: false },
   });
 }

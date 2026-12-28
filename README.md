@@ -219,7 +219,8 @@ configured by the shared filter lists and scrubber from `@neon-pixels/sentry`
   [`early-error-queue.ts`](.vitepress/theme/early-error-queue.ts), which is registered
   from `enhanceApp`, and replayed through the same filters once it starts, keeping
   the page URL and time of the original error. The queue
-  keeps the first `MAX_EARLY_ERRORS`. Not reported: errors thrown before `enhanceApp`
+  keeps the first `MAX_EARLY_ERRORS` distinct errors, counted before the filters run,
+  so enough different filtered-out noise can still crowd out a later error. Not reported: errors thrown before `enhanceApp`
   runs (while the entry chunks are still being evaluated), and everything queued if
   the SDK never starts.
 - **What it sends:** errors only (component errors and unhandled promise rejections).

@@ -62,6 +62,7 @@ function hydrateBroken(app: App) {
 
 function brokenComponent(message: string): Component {
   return {
+    name: "BrokenWidget",
     setup() {
       throw errorFrom(SITE_SCRIPT, message);
     },
@@ -123,6 +124,9 @@ describe("early error queue", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toContain("hydration broke");
     expect(sent[0]).toContain("auto.function.vue.error_handler");
+    const envelopes = JSON.stringify(sentEnvelopes);
+    expect(envelopes).toContain('"componentName":"BrokenWidget"');
+    expect(envelopes).toContain('"lifecycleHook":');
   });
 
   it("calls a Vue errorHandler that was already set, and puts it back", () => {
@@ -185,6 +189,23 @@ describe("early error queue", () => {
     startSdk(app, stopQueueing);
 
     expect(await sentAfterSentinel()).toEqual([]);
+  });
+
+  it("queues a repeating error once, so it cannot push out a later one", async () => {
+    const app = createSSRApp({});
+    const stopQueueing = queueEarlyErrors(app);
+    const notice = "ResizeObserver loop limit exceeded";
+    const repeated = errorFrom(EXTENSION_SCRIPT, "extension loop");
+    Array.from({ length: MAX_EARLY_ERRORS }).forEach(() => {
+      window.dispatchEvent(windowError(SITE_SCRIPT, notice, null));
+      window.dispatchEvent(rejectionOf(repeated));
+    });
+    throwEarly(SITE_SCRIPT, "the real failure");
+    startSdk(app, stopQueueing);
+
+    const sent = await sentAfterSentinel();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("the real failure");
   });
 
   it("removes its listeners once stopped, so nothing is reported twice", async () => {

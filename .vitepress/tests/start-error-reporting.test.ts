@@ -123,7 +123,7 @@ describe("startErrorReporting", () => {
     ]);
   });
 
-  it("stops queueing when the SDK never starts", async () => {
+  it("stops queueing when the SDK throws while starting", async () => {
     setReadyState("complete");
     vi.spyOn(console, "error").mockImplementation(() => {});
     const removeListener = vi.spyOn(window, "removeEventListener");
@@ -154,5 +154,26 @@ describe("startErrorReporting", () => {
     await flushDynamicImport();
 
     expect(app.config.errorHandler).toBe(sdkHandler);
+  });
+
+  it("stops queueing when the SDK chunk cannot be loaded", async () => {
+    setReadyState("complete");
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    vi.resetModules();
+    vi.doMock("@theme/error-reporting", () => {
+      throw new Error("blocked chunk");
+    });
+    const fresh = await import("@theme/start-error-reporting");
+    const removeListener = vi.spyOn(window, "removeEventListener");
+    fresh.startErrorReporting(app, ENVIRONMENT);
+    await vi.waitFor(() => expect(consoleError).toHaveBeenCalled());
+
+    expect(app.config.errorHandler).toBeUndefined();
+    const removed = removeListener.mock.calls.map(([type]) => type);
+    expect(removed).toContain("error");
+    expect(removed).toContain("unhandledrejection");
+    vi.doUnmock("@theme/error-reporting");
   });
 });
