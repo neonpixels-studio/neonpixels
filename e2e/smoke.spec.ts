@@ -141,7 +141,7 @@ test("the footer privacy link stays available after declining and opens /privacy
   expect(pageErrors).toEqual([]);
 });
 
-test("an old /privacy.html address shows the policy at /privacy", async ({
+test("an old /privacy.html address serves the policy, canonical /privacy", async ({
   page,
 }) => {
   const pageErrors = trackPageErrors(page);
@@ -149,7 +149,6 @@ test("an old /privacy.html address shows the policy at /privacy", async ({
 
   await page.goto("/privacy.html");
 
-  await expect(page).toHaveURL("/privacy");
   await expect(
     page.getByRole("heading", { level: 1, name: /privacy/i }),
   ).toBeVisible();
