@@ -117,7 +117,9 @@ describe("startErrorReporting", () => {
     window.dispatchEvent(new Event("load"));
     await flushDynamicImport();
     expect(replayEarlyErrors).toHaveBeenCalledExactlyOnceWith([
-      { kind: "rejection", reason: "too early" },
+      expect.objectContaining({
+        earlyError: { kind: "rejection", reason: "too early" },
+      }),
     ]);
   });
 

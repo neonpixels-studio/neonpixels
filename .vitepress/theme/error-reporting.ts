@@ -1,6 +1,7 @@
 import {
   captureException,
   init,
+  withScope,
   type BrowserOptions,
   type getDefaultIntegrations,
 } from "@sentry/vue";
@@ -11,7 +12,7 @@ import {
   scrubEvent,
 } from "@neon-pixels/sentry";
 import type { App } from "vue";
-import type { EarlyError } from "./early-error-queue";
+import type { EarlyError, QueuedError } from "./early-error-queue";
 
 // v11 no longer re-exports the Integration type from @sentry/vue.
 type Integration = ReturnType<typeof getDefaultIntegrations>[number];
@@ -90,6 +91,19 @@ function replayEarlyError(earlyError: EarlyError) {
   });
 }
 
-export function replayEarlyErrors(earlyErrors: EarlyError[]) {
-  earlyErrors.forEach(replayEarlyError);
+// Dispatching and capturing are synchronous, so the scope applies to whichever
+// event the replay produces.
+function replayQueuedError({ earlyError, pageUrl, occurredAt }: QueuedError) {
+  withScope((scope) => {
+    scope.addEventProcessor((event) => ({
+      ...event,
+      timestamp: occurredAt,
+      request: { ...event.request, url: pageUrl },
+    }));
+    replayEarlyError(earlyError);
+  });
+}
+
+export function replayEarlyErrors(queuedErrors: QueuedError[]) {
+  queuedErrors.forEach(replayQueuedError);
 }

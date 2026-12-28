@@ -146,10 +146,32 @@ describe("early error queue", () => {
     reasons.forEach((reason) => window.dispatchEvent(rejectionOf(reason)));
 
     expect(stopQueueing()).toEqual(
-      reasons
-        .slice(0, MAX_EARLY_ERRORS)
-        .map((reason) => ({ kind: "rejection", reason })),
+      reasons.slice(0, MAX_EARLY_ERRORS).map((reason) =>
+        expect.objectContaining({
+          earlyError: { kind: "rejection", reason },
+        }),
+      ),
     );
+  });
+
+  it("reports the page and time the error happened, not the replay's", async () => {
+    const app = createSSRApp({});
+    const stopQueueing = queueEarlyErrors(app);
+    const occurredAt = 1_700_000_000;
+    window.history.pushState({}, "", "/first-page?token=secret");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(occurredAt * 1000);
+    throwEarly(SITE_SCRIPT, "thrown on the first page");
+    clock.mockRestore();
+    window.history.pushState({}, "", "/second-page");
+    startSdk(app, stopQueueing);
+
+    await sentAfterSentinel();
+    const replayed = sentEnvelopes
+      .map((envelope) => JSON.stringify(envelope))
+      .find((envelope) => envelope.includes("thrown on the first page"));
+    expect(replayed).toContain(`"timestamp":${occurredAt}`);
+    expect(replayed).toContain("/first-page?token=");
+    expect(replayed).not.toContain("secret");
   });
 
   it("drops early errors the SDK's filters reject, with or without a stack", async () => {

@@ -16,6 +16,17 @@ export type EarlyError =
   | { kind: "rejection"; reason: unknown }
   | { kind: "vue"; error: unknown; info: string };
 
+// Where and when the error happened: by the time it is replayed the visitor may
+// be on another page.
+export type QueuedError = {
+  earlyError: EarlyError;
+  pageUrl: string;
+  // Seconds since the epoch, the unit Sentry uses.
+  occurredAt: number;
+};
+
+const MILLISECONDS_PER_SECOND = 1000;
+
 type ErrorHandler = NonNullable<App["config"]["errorHandler"]>;
 
 // Vue logs an unhandled component error to the console in production, and stops
@@ -26,14 +37,18 @@ const logToConsole: ErrorHandler = (error) => console.error(error);
 // this module is part of the entry bundle. The returned function stops listening
 // and hands the queued errors over.
 export function queueEarlyErrors(app: App) {
-  const earlyErrors: EarlyError[] = [];
+  const queuedErrors: QueuedError[] = [];
   const previousErrorHandler = app.config.errorHandler;
 
   function enqueue(earlyError: EarlyError) {
-    if (earlyErrors.length >= MAX_EARLY_ERRORS) {
+    if (queuedErrors.length >= MAX_EARLY_ERRORS) {
       return;
     }
-    earlyErrors.push(earlyError);
+    queuedErrors.push({
+      earlyError,
+      pageUrl: window.location.href,
+      occurredAt: Date.now() / MILLISECONDS_PER_SECOND,
+    });
   }
 
   function queueWindowError(event: ErrorEvent) {
@@ -61,6 +76,6 @@ export function queueEarlyErrors(app: App) {
     if (app.config.errorHandler === queueComponentError) {
       app.config.errorHandler = previousErrorHandler;
     }
-    return earlyErrors.splice(0);
+    return queuedErrors.splice(0);
   };
 }
