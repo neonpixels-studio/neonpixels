@@ -218,9 +218,17 @@ configured by the shared filter lists and scrubber from `@neon-pixels/sentry`
 - **When it runs:** only in the browser and only in a production build (`vitepress dev`
   and the static render never load it). The SDK is a separate chunk, fetched with a
   dynamic import once the page has loaded and the browser is idle, so it is not in the
-  entry bundle. Errors thrown before it starts (during hydration or before the browser goes
-  idle) are not reported. A failure to load or start it is logged to the console and never
+  entry bundle. A failure to load or start it is logged to the console and never
   breaks the page.
+- **Early errors:** errors, unhandled rejections and component errors (hydration
+  included) thrown before the SDK starts are queued by
+  [`early-error-queue.ts`](.vitepress/theme/early-error-queue.ts), which is registered
+  from `enhanceApp`, and replayed through the same filters once it starts, keeping
+  the page URL and time of the original error. The queue
+  keeps the first `MAX_EARLY_ERRORS` distinct errors, counted before the filters run,
+  so enough different filtered-out noise can still crowd out a later error. Not reported: errors thrown before `enhanceApp`
+  runs (while the entry chunks are still being evaluated), and everything queued if
+  the SDK never starts.
 - **What it sends:** errors only (component errors and unhandled promise rejections).
   No tracing, no Session Replay, no session tracking, no user info, no cookies, so it
   does not depend on analytics consent. Events pass through `scrubEvent` before they

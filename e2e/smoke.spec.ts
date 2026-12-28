@@ -26,6 +26,12 @@ const FAILED_REQUEST_CONSOLE_ERRORS: Record<E2eEngine, number> = {
 const SENTRY_SETTLE_MS = 1000;
 const SENTRY_THROW_SCRIPT_PATH = "/e2e-sentry-throw.js";
 const SENTRY_THROW_SCRIPT = "Promise.reject(new Error('e2e sentry check'));";
+const SDK_ENTRY_CHUNK_PATTERN = "**/assets/chunks/error-reporting.*.js";
+const EARLY_THROW_SCRIPT_PATH = "/e2e-early-throw.js";
+const EARLY_THROW_SCRIPT = `
+  Promise.reject(new Error("e2e early rejection"));
+  throw new Error("e2e early throw");
+`;
 
 // Requests the page sent to Sentry's ingest origin during the current test.
 // Every test intercepts them (see the beforeEach below), so nothing ever
@@ -378,6 +384,43 @@ test.describe("error reporting", () => {
         return sentryRequests.length;
       })
       .toBeGreaterThan(0);
+    expect(cspViolations).toEqual([]);
+  });
+
+  test("errors thrown before the SDK starts are sent once it has started", async ({
+    page,
+  }) => {
+    const cspViolations = await trackCspViolations(page);
+    await stubGtag(page);
+    await page.route(`**${EARLY_THROW_SCRIPT_PATH}`, (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: EARLY_THROW_SCRIPT,
+      }),
+    );
+    const sentBodies: string[] = [];
+    await page.route(SENTRY_INGEST_PATTERN, async (route) => {
+      sentBodies.push(route.request().postData() ?? "");
+      await route.fulfill({ status: 200, body: "{}" });
+    });
+    // Holds the SDK back, so the script below certainly runs before it starts.
+    let releaseSdk = () => {};
+    const sdkReleased = new Promise<void>((resolve) => {
+      releaseSdk = resolve;
+    });
+    await page.route(SDK_ENTRY_CHUNK_PATTERN, async (route) => {
+      await sdkReleased;
+      await route.continue();
+    });
+
+    const sdkRequested = page.waitForRequest(SDK_ENTRY_CHUNK_PATTERN);
+    await page.goto("/");
+    await sdkRequested;
+    await page.addScriptTag({ url: EARLY_THROW_SCRIPT_PATH });
+    releaseSdk();
+
+    await expect.poll(() => sentBodies.join()).toContain("e2e early throw");
+    await expect.poll(() => sentBodies.join()).toContain("e2e early rejection");
     expect(cspViolations).toEqual([]);
   });
 
