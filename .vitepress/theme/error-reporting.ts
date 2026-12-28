@@ -1,4 +1,5 @@
 import {
+  captureException,
   init,
   type BrowserOptions,
   type getDefaultIntegrations,
@@ -10,6 +11,7 @@ import {
   scrubEvent,
 } from "@neon-pixels/sentry";
 import type { App } from "vue";
+import type { EarlyError } from "./early-error-queue";
 
 // v11 no longer re-exports the Integration type from @sentry/vue.
 type Integration = ReturnType<typeof getDefaultIntegrations>[number];
@@ -56,4 +58,38 @@ export function initErrorReporting(app: App, options: ErrorReportingOptions) {
     // and cookies, so both are turned off.
     dataCollection: { userInfo: false, cookies: false },
   });
+}
+
+function errorEventFrom(earlyError: Extract<EarlyError, { kind: "window" }>) {
+  const { message, filename, lineno, colno, error } = earlyError;
+  return new ErrorEvent("error", { message, filename, lineno, colno, error });
+}
+
+// A PromiseRejectionEvent cannot be built without a real promise, and the SDK
+// reads only `reason`.
+function rejectionEventFrom(reason: unknown) {
+  return Object.assign(new Event("unhandledrejection"), { reason });
+}
+
+// Window errors and rejections are dispatched again for the listeners init
+// added, so the SDK builds them exactly like later ones (including the frame it
+// adds from the script URL, which allowUrls needs for an error without a stack).
+function replayEarlyError(earlyError: EarlyError) {
+  if (earlyError.kind === "window") {
+    window.dispatchEvent(errorEventFrom(earlyError));
+    return;
+  }
+  if (earlyError.kind === "rejection") {
+    window.dispatchEvent(rejectionEventFrom(earlyError.reason));
+    return;
+  }
+  // The SDK's Vue errorHandler rethrows, so component errors are captured here.
+  captureException(earlyError.error, {
+    captureContext: { contexts: { vue: { lifecycleHook: earlyError.info } } },
+    mechanism: { type: "auto.function.vue.error_handler", handled: false },
+  });
+}
+
+export function replayEarlyErrors(earlyErrors: EarlyError[]) {
+  earlyErrors.forEach(replayEarlyError);
 }

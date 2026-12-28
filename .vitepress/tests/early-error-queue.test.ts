@@ -1,0 +1,182 @@
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { createSSRApp, h, type App, type Component } from "vue";
+import { close, type BrowserOptions } from "@sentry/vue";
+
+import { MAX_EARLY_ERRORS, queueEarlyErrors } from "@theme/early-error-queue";
+import { initErrorReporting, replayEarlyErrors } from "@theme/error-reporting";
+import {
+  errorFrom,
+  rejectionOf,
+  sentExceptions,
+  sentEnvelopes,
+  stubTransport,
+} from "./helpers/sentryCapture";
+
+const DSN = "https://publicKey@o123.ingest.us.sentry.io/456";
+const ORIGIN = "https://neonpixels.dev";
+const SITE_SCRIPT = `${ORIGIN}/assets/app.js`;
+const EXTENSION_SCRIPT = "chrome-extension://abc/content.js";
+const THIRD_PARTY_SCRIPT = "https://cdn.example.com/widget.js";
+
+function windowError(filename: string, message: string, error: unknown) {
+  return new ErrorEvent("error", {
+    message,
+    filename,
+    lineno: 1,
+    colno: 1,
+    error,
+  });
+}
+
+function throwEarly(filename: string, message: string) {
+  window.dispatchEvent(
+    windowError(filename, message, errorFrom(filename, message)),
+  );
+}
+
+// What start-error-reporting does once the SDK chunk has arrived.
+function startSdk(app: App, stopQueueing: ReturnType<typeof queueEarlyErrors>) {
+  const earlyErrors = stopQueueing();
+  initErrorReporting(app, {
+    dsn: DSN,
+    environment: "preview",
+    origin: ORIGIN,
+    transport: stubTransport as BrowserOptions["transport"],
+  });
+  replayEarlyErrors(earlyErrors);
+}
+
+// A later error proves the earlier ones had their chance to be sent.
+async function sentAfterSentinel() {
+  window.dispatchEvent(rejectionOf(errorFrom(SITE_SCRIPT, "sentinel")));
+  await vi.waitFor(() => expect(sentExceptions().join()).toContain("sentinel"));
+  return sentExceptions().filter((sent) => !sent.includes("sentinel"));
+}
+
+// Hydrates server-rendered markup with a component that throws while doing so.
+function hydrateBroken(app: App) {
+  const container = document.createElement("div");
+  container.innerHTML = "<p></p>";
+  app.mount(container);
+}
+
+function brokenComponent(message: string): Component {
+  return {
+    setup() {
+      throw errorFrom(SITE_SCRIPT, message);
+    },
+    render: () => h("p"),
+  };
+}
+
+let consoleError: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  sentEnvelopes.length = 0;
+  consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+afterEach(async () => {
+  await close();
+  vi.restoreAllMocks();
+});
+
+describe("early error queue", () => {
+  it("reports an error thrown before the SDK starts", async () => {
+    const app = createSSRApp({});
+    const stopQueueing = queueEarlyErrors(app);
+    throwEarly(SITE_SCRIPT, "early throw");
+    startSdk(app, stopQueueing);
+
+    const sent = await sentAfterSentinel();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("early throw");
+    expect(sent[0]).toContain("auto.browser.global_handlers.onerror");
+  });
+
+  it("reports an unhandled rejection from before the SDK starts", async () => {
+    const app = createSSRApp({});
+    const stopQueueing = queueEarlyErrors(app);
+    window.dispatchEvent(
+      rejectionOf(errorFrom(SITE_SCRIPT, "early rejection")),
+    );
+    startSdk(app, stopQueueing);
+
+    const sent = await sentAfterSentinel();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("early rejection");
+  });
+
+  it("reports a component error thrown during hydration and still logs it", async () => {
+    const app = createSSRApp(brokenComponent("hydration broke"));
+    // Production Vue logs instead of rethrowing; the test build would rethrow
+    // without an errorHandler, and the queue installs one.
+    const stopQueueing = queueEarlyErrors(app);
+    hydrateBroken(app);
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "hydration broke" }),
+    );
+    startSdk(app, stopQueueing);
+
+    const sent = await sentAfterSentinel();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("hydration broke");
+    expect(sent[0]).toContain("auto.function.vue.error_handler");
+  });
+
+  it("calls a Vue errorHandler that was already set, and puts it back", () => {
+    const app = createSSRApp(brokenComponent("handled elsewhere"));
+    const previousHandler = vi.fn();
+    app.config.errorHandler = previousHandler;
+    const stopQueueing = queueEarlyErrors(app);
+    hydrateBroken(app);
+
+    expect(previousHandler).toHaveBeenCalledOnce();
+    expect(stopQueueing()).toHaveLength(1);
+    expect(app.config.errorHandler).toBe(previousHandler);
+  });
+
+  it("keeps only the first MAX_EARLY_ERRORS errors", () => {
+    const stopQueueing = queueEarlyErrors(createSSRApp({}));
+    const reasons = Array.from(
+      { length: MAX_EARLY_ERRORS + 3 },
+      (_, index) => `rejection ${index}`,
+    );
+    reasons.forEach((reason) => window.dispatchEvent(rejectionOf(reason)));
+
+    expect(stopQueueing()).toEqual(
+      reasons
+        .slice(0, MAX_EARLY_ERRORS)
+        .map((reason) => ({ kind: "rejection", reason })),
+    );
+  });
+
+  it("drops early errors the SDK's filters reject, with or without a stack", async () => {
+    const app = createSSRApp({});
+    const stopQueueing = queueEarlyErrors(app);
+    throwEarly(EXTENSION_SCRIPT, "from an extension");
+    throwEarly(SITE_SCRIPT, "ResizeObserver loop limit exceeded");
+    window.dispatchEvent(
+      windowError(THIRD_PARTY_SCRIPT, "thrown string", "thrown string"),
+    );
+    startSdk(app, stopQueueing);
+
+    expect(await sentAfterSentinel()).toEqual([]);
+  });
+
+  it("removes its listeners once stopped, so nothing is reported twice", async () => {
+    const app = createSSRApp({});
+    const stopQueueing = queueEarlyErrors(app);
+    window.dispatchEvent(rejectionOf(errorFrom(SITE_SCRIPT, "only once")));
+    startSdk(app, stopQueueing);
+    window.dispatchEvent(rejectionOf(errorFrom(SITE_SCRIPT, "after start")));
+
+    const sent = await sentAfterSentinel();
+    expect(sent.filter((event) => event.includes("only once"))).toHaveLength(1);
+    expect(sent.filter((event) => event.includes("after start"))).toHaveLength(
+      1,
+    );
+    expect(stopQueueing()).toEqual([]);
+  });
+});
