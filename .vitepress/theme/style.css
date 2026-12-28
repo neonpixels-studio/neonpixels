@@ -119,6 +119,20 @@ html {
   scroll-padding-top: 5rem;
 }
 
+/* While the consent prompt is open it covers the bottom of the viewport. Pad
+   the page by its height so the footer can scroll above it, and keep focus
+   scrolling out of that strip (WCAG 2.4.11). Once the prompt closes the
+   property is unset (see utils/reserveBottomSpace.ts): the body padding drops
+   to zero, and the scroll padding to the 4px reach of the focus ring below
+   (2px offset + 2px line). */
+html {
+  scroll-padding-bottom: calc(var(--reserved-bottom-space, 0px) + 4px);
+}
+
+body {
+  padding-bottom: var(--reserved-bottom-space, 0px);
+}
+
 /* Smooth-scroll the in-page nav links, but only for visitors who haven't asked
    their OS for reduced motion — matching the ambient-animation guard below. */
 @media (prefers-reduced-motion: no-preference) {

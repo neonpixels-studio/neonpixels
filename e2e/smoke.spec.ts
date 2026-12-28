@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { E2eEngine } from "./support/engines.ts";
 import { loadServedHeaders } from "./support/enforcedCsp.ts";
 import { trackCspViolations } from "./support/cspViolations.ts";
@@ -85,6 +85,12 @@ function consentBanner(page: Page) {
   return page.getByRole("region", { name: "Analytics consent" });
 }
 
+function footerPrivacyLink(page: Page) {
+  return page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "privacy policy" });
+}
+
 test("serves the production CSP header", async ({ page }) => {
   const response = await page.goto("/");
   const csp = response?.headers()["content-security-policy"] ?? "";
@@ -128,10 +134,7 @@ test("the footer privacy link stays available after declining and opens /privacy
 
   await page.goto("/");
   await consentBanner(page).getByRole("button", { name: "Decline" }).click();
-  await page
-    .getByRole("contentinfo")
-    .getByRole("link", { name: "privacy policy" })
-    .click();
+  await footerPrivacyLink(page).click();
 
   await expect(page).toHaveURL("/privacy");
   await expect(
@@ -172,9 +175,7 @@ test("the footer privacy link shows under a browser privacy signal", async ({
     "",
   );
   await expect(consentBanner(page)).toBeHidden();
-  await expect(
-    page.getByRole("contentinfo").getByRole("link", { name: "privacy policy" }),
-  ).toBeVisible();
+  await expect(footerPrivacyLink(page)).toBeVisible();
 });
 
 test.describe("consent banner", () => {
@@ -599,5 +600,173 @@ test.describe("mobile nav menu", () => {
     await page.setViewportSize(PHONE_VIEWPORT);
     await expectMenuClosed(page);
     expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe("footer while the consent prompt is open", () => {
+  const VIEWPORTS = {
+    phone: { width: 375, height: 667 },
+    desktop: { width: 1280, height: 720 },
+  };
+  // 2px outline plus 2px offset, from style.css's focus ring.
+  const FOCUS_RING_REACH_PX = 4;
+  // Layout positions are fractional, so edges that touch can differ by a hair.
+  const SUBPIXEL_PX = 0.5;
+
+  // Instant scrolling, so positions can be read as soon as a scroll is made.
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  // WebKit on macOS only tabs to links with Option held.
+  function tabKeyFor(browserName: string) {
+    return browserName === "webkit" && process.platform === "darwin"
+      ? "Alt+Tab"
+      : "Tab";
+  }
+
+  function footerLinks(page: Page) {
+    return page.getByRole("contentinfo").getByRole("link");
+  }
+
+  async function edgesOf(locator: Locator) {
+    const box = await locator.boundingBox();
+    expect(box, "element has no box").not.toBeNull();
+    return { top: box!.y, bottom: box!.y + box!.height };
+  }
+
+  async function expectAbovePrompt(page: Page, link: Locator) {
+    const prompt = await edgesOf(consentBanner(page));
+    const { bottom } = await edgesOf(link);
+    expect(bottom + FOCUS_RING_REACH_PX).toBeLessThanOrEqual(
+      prompt.top + SUBPIXEL_PX,
+    );
+  }
+
+  function scrollToPageEnd(page: Page) {
+    return page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+  }
+
+  function readReservedSpace(page: Page) {
+    return page.evaluate(() =>
+      parseFloat(getComputedStyle(document.body).paddingBottom),
+    );
+  }
+
+  async function expectReservedSpaceToMatchPrompt(page: Page) {
+    await expect
+      .poll(async () => {
+        const height = (await consentBanner(page).boundingBox())?.height ?? 0;
+        return Math.abs((await readReservedSpace(page)) - Math.ceil(height));
+      })
+      .toBe(0);
+  }
+
+  async function gotoOpenPrompt(page: Page) {
+    await stubGtag(page);
+    await page.goto("/");
+    await expect(consentBanner(page)).toBeVisible();
+  }
+
+  // Puts the link's lower edge at the bottom of the viewport, under the prompt,
+  // with focus on the element just before it.
+  async function hideBehindPromptBeforeTab(link: Locator) {
+    await link.evaluate((element) => {
+      const focusable = [
+        ...document.querySelectorAll<HTMLElement>("a[href], button, input"),
+      ];
+      const previous = focusable[focusable.indexOf(element as HTMLElement) - 1];
+      previous.focus({ preventScroll: true });
+      window.scrollBy(
+        0,
+        element.getBoundingClientRect().bottom - window.innerHeight,
+      );
+    });
+  }
+
+  for (const [size, viewport] of Object.entries(VIEWPORTS)) {
+    test.describe(`${size} size`, () => {
+      test.use({ viewport });
+
+      test("reaches the footer privacy link before any choice", async ({
+        page,
+      }) => {
+        const pageErrors = trackPageErrors(page);
+        await gotoOpenPrompt(page);
+
+        await scrollToPageEnd(page);
+        for (const link of await footerLinks(page).all()) {
+          await expectAbovePrompt(page, link);
+        }
+        await footerPrivacyLink(page).click();
+
+        await expect(page).toHaveURL(/\/privacy(\.html)?$/);
+        expect(await readStoredConsent(page)).toBeNull();
+        expect(pageErrors).toEqual([]);
+      });
+
+      test("never leaves a keyboard-focused footer link behind the prompt", async ({
+        page,
+        browserName,
+      }) => {
+        const tabKey = tabKeyFor(browserName);
+        await gotoOpenPrompt(page);
+        const links = await footerLinks(page).all();
+        expect(links.length).toBeGreaterThan(0);
+
+        for (const link of links) {
+          await hideBehindPromptBeforeTab(link);
+          await page.keyboard.press(tabKey);
+          await expect(link).toBeFocused();
+          await expectAbovePrompt(page, link);
+        }
+      });
+    });
+  }
+
+  // The prompt sits inside the strip that scroll padding marks as out of view,
+  // so focusing its own controls must not drag the page around.
+  test("does not scroll the page when focus moves within the prompt", async ({
+    page,
+    browserName,
+  }) => {
+    const tabKey = tabKeyFor(browserName);
+    const readScrollPosition = () => page.evaluate(() => window.scrollY);
+    await gotoOpenPrompt(page);
+    await consentBanner(page).getByRole("button", { name: "Decline" }).click();
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight / 2),
+    );
+    const startPosition = await readScrollPosition();
+    expect(startPosition).toBeGreaterThan(0);
+
+    await page.getByRole("button", { name: "Analytics choice" }).click();
+    const accept = consentBanner(page).getByRole("button", { name: "Accept" });
+    await expect(accept).toBeFocused();
+    expect(await readScrollPosition()).toBe(startPosition);
+
+    await page.keyboard.press(tabKey);
+    await expect(
+      consentBanner(page).getByRole("button", { name: "Decline" }),
+    ).toBeFocused();
+    expect(await readScrollPosition()).toBe(startPosition);
+  });
+
+  test("reserves the prompt's height as it rewraps, until a choice is made", async ({
+    page,
+  }) => {
+    const cspViolations = await trackCspViolations(page);
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await gotoOpenPrompt(page);
+    await expectReservedSpaceToMatchPrompt(page);
+    const desktopSpace = await readReservedSpace(page);
+
+    await page.setViewportSize(VIEWPORTS.phone);
+    await expectReservedSpaceToMatchPrompt(page);
+    expect(await readReservedSpace(page)).toBeGreaterThan(desktopSpace);
+
+    await consentBanner(page).getByRole("button", { name: "Decline" }).click();
+    await expect.poll(() => readReservedSpace(page)).toBe(0);
+    expect(cspViolations).toEqual([]);
   });
 });
