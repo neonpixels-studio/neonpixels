@@ -33,10 +33,28 @@ type ErrorHandler = NonNullable<App["config"]["errorHandler"]>;
 // doing so once an errorHandler is set, so the queueing handler has to log it.
 const logToConsole: ErrorHandler = (error) => console.error(error);
 
-// A thrown value with a stack repeats when its stack does; anything else when it
-// is the same value.
+function isPlainObject(value: unknown) {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.getPrototypeOf(value) === Object.prototype
+  );
+}
+
+// Errors and plain objects repeat when their contents do, anything else when it
+// is the same value. Only V8 puts the message in the stack, so it is listed too.
 function identityOf(thrown: unknown) {
-  return thrown instanceof Error ? thrown.stack : thrown;
+  if (thrown instanceof Error) {
+    return `${thrown.name}: ${thrown.message}\n${thrown.stack}`;
+  }
+  if (!isPlainObject(thrown)) {
+    return thrown;
+  }
+  try {
+    return JSON.stringify(thrown);
+  } catch {
+    return thrown;
+  }
 }
 
 // What makes two early errors the same one, so a repeating error (which may be

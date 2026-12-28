@@ -208,6 +208,31 @@ describe("early error queue", () => {
     expect(sent[0]).toContain("the real failure");
   });
 
+  it.each([
+    ["the same message-free stack", "helper@https://neonpixels.dev/a.js:1:1"],
+    ["no stack", undefined],
+  ])("keeps errors with different messages and %s apart", (_, stack) => {
+    const stopQueueing = queueEarlyErrors(createSSRApp({}));
+    ["first", "second"].forEach((message) => {
+      const error = new Error(message);
+      error.stack = stack;
+      window.dispatchEvent(rejectionOf(error));
+    });
+
+    expect(stopQueueing()).toHaveLength(2);
+  });
+
+  it("queues equal plain-object reasons once, and keeps unserializable ones", () => {
+    const stopQueueing = queueEarlyErrors(createSSRApp({}));
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    [{ code: 1 }, { code: 1 }, { code: 2 }, circular].forEach((reason) =>
+      window.dispatchEvent(rejectionOf(reason)),
+    );
+
+    expect(stopQueueing()).toHaveLength(3);
+  });
+
   it("removes its listeners once stopped, so nothing is reported twice", async () => {
     const app = createSSRApp({});
     const stopQueueing = queueEarlyErrors(app);
