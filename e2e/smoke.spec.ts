@@ -85,6 +85,12 @@ function consentBanner(page: Page) {
   return page.getByRole("region", { name: "Analytics consent" });
 }
 
+function footerPrivacyLink(page: Page) {
+  return page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "privacy policy" });
+}
+
 test("serves the production CSP header", async ({ page }) => {
   const response = await page.goto("/");
   const csp = response?.headers()["content-security-policy"] ?? "";
@@ -128,10 +134,7 @@ test("the footer privacy link stays available after declining and opens /privacy
 
   await page.goto("/");
   await consentBanner(page).getByRole("button", { name: "Decline" }).click();
-  await page
-    .getByRole("contentinfo")
-    .getByRole("link", { name: "privacy policy" })
-    .click();
+  await footerPrivacyLink(page).click();
 
   // The client router adds .html (cleanUrls is off); both forms are the page.
   await expect(page).toHaveURL(/\/privacy(\.html)?$/);
@@ -155,9 +158,7 @@ test("the footer privacy link shows under a browser privacy signal", async ({
     "",
   );
   await expect(consentBanner(page)).toBeHidden();
-  await expect(
-    page.getByRole("contentinfo").getByRole("link", { name: "privacy policy" }),
-  ).toBeVisible();
+  await expect(footerPrivacyLink(page)).toBeVisible();
 });
 
 test.describe("consent banner", () => {
@@ -598,14 +599,15 @@ test.describe("footer while the consent prompt is open", () => {
   // Instant scrolling, so positions can be read as soon as a scroll is made.
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-  function footerLinks(page: Page) {
-    return page.getByRole("contentinfo").getByRole("link");
+  // WebKit on macOS only tabs to links with Option held.
+  function tabKeyFor(browserName: string) {
+    return browserName === "webkit" && process.platform === "darwin"
+      ? "Alt+Tab"
+      : "Tab";
   }
 
-  function footerPrivacyLink(page: Page) {
-    return page
-      .getByRole("contentinfo")
-      .getByRole("link", { name: "privacy policy" });
+  function footerLinks(page: Page) {
+    return page.getByRole("contentinfo").getByRole("link");
   }
 
   async function edgesOf(locator: Locator) {
@@ -690,11 +692,7 @@ test.describe("footer while the consent prompt is open", () => {
         page,
         browserName,
       }) => {
-        // WebKit on macOS only tabs to links with Option held.
-        const tabKey =
-          browserName === "webkit" && process.platform === "darwin"
-            ? "Alt+Tab"
-            : "Tab";
+        const tabKey = tabKeyFor(browserName);
         await gotoOpenPrompt(page);
         const links = await footerLinks(page).all();
         expect(links.length).toBeGreaterThan(0);
@@ -708,6 +706,34 @@ test.describe("footer while the consent prompt is open", () => {
       });
     });
   }
+
+  // The prompt sits inside the strip that scroll padding marks as out of view,
+  // so focusing its own controls must not drag the page around.
+  test("does not scroll the page when focus moves within the prompt", async ({
+    page,
+    browserName,
+  }) => {
+    const tabKey = tabKeyFor(browserName);
+    const readScrollPosition = () => page.evaluate(() => window.scrollY);
+    await gotoOpenPrompt(page);
+    await consentBanner(page).getByRole("button", { name: "Decline" }).click();
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight / 2),
+    );
+    const startPosition = await readScrollPosition();
+    expect(startPosition).toBeGreaterThan(0);
+
+    await page.getByRole("button", { name: "Analytics choice" }).click();
+    const accept = consentBanner(page).getByRole("button", { name: "Accept" });
+    await expect(accept).toBeFocused();
+    expect(await readScrollPosition()).toBe(startPosition);
+
+    await page.keyboard.press(tabKey);
+    await expect(
+      consentBanner(page).getByRole("button", { name: "Decline" }),
+    ).toBeFocused();
+    expect(await readScrollPosition()).toBe(startPosition);
+  });
 
   test("reserves the prompt's height as it rewraps, until a choice is made", async ({
     page,
