@@ -874,6 +874,7 @@ test.describe("in-page link focus", () => {
 
     await expect(page.locator("#about")).toBeFocused();
     expect(await hasFocusRing(page, "#about")).toBe(true);
+    await expect(page.locator("#about")).toHaveCSS("outline-offset", "-4px");
     await expect(page).toHaveURL(/#about$/);
     expect(pageErrors).toEqual([]);
   });

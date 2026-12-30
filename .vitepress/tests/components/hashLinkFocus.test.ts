@@ -96,6 +96,16 @@ describe("in-page hash link focus", () => {
     expect(focus).not.toHaveBeenCalled();
   });
 
+  it("keeps the menu open on a modified click on a menu link", async () => {
+    const wrapper = mountPage();
+    await wrapper.get(MENU_TOGGLE_SELECTOR).trigger("click");
+    await wrapper
+      .get('#mobile-menu a[href="#about"]')
+      .trigger("click", { metaKey: true });
+
+    expect(wrapper.find("#mobile-menu").exists()).toBe(true);
+  });
+
   it("warns and moves no focus when the target is missing", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const wrapper = mountPage();

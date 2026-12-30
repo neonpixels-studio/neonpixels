@@ -4,20 +4,19 @@
 // can never drift apart (WCAG 2.4.1 bypass-blocks).
 export const MAIN_CONTENT_ID = "main-content";
 
-// VitePress's router intercepts same-page hash links (capture phase) and only
-// scrolls, never moving focus, so the next Tab would carry on from the link
-// instead of the section it points at. Bind this to `@click` on a hash link
-// whose target has tabindex="-1". preventScroll leaves all scrolling to the
-// router, which honours smooth scrolling and reduced motion.
-//
-// The ring is asked for only on keyboard activation: left to its own
-// heuristic, Safari rings the target after a mouse click on a header link.
 // A keyboard click has no press count, except in Firefox, which reports one and
 // leaves the pointer type empty instead.
 function isKeyboardClick(event: MouseEvent) {
   return event.detail === 0 || (event as PointerEvent).pointerType === "";
 }
 
+// VitePress's router intercepts same-page hash links (capture phase) and only
+// scrolls, never moving focus, so the next Tab would carry on from the link
+// instead of the section it points at. Bind this to `@click` on a hash link
+// whose target has tabindex="-1". preventScroll leaves all scrolling to the
+// router, which honours smooth scrolling and reduced motion. The ring is asked
+// for only on keyboard activation: left to its own heuristic, Safari rings the
+// target after a mouse click on a header link. Returns whether focus moved.
 export function focusHashTarget(event: MouseEvent) {
   // A modified or non-primary click opens the link elsewhere, so focus stays.
   if (
@@ -27,14 +26,15 @@ export function focusHashTarget(event: MouseEvent) {
     event.shiftKey ||
     event.altKey
   ) {
-    return;
+    return false;
   }
   const { hash } = event.currentTarget as HTMLAnchorElement;
   const target = document.getElementById(hash.slice(1));
   // Fail loud: a link whose target is missing should show up in the console.
   if (!target) {
     console.warn(`hash link: no ${hash} target on this route`);
-    return;
+    return false;
   }
   target.focus({ preventScroll: true, focusVisible: isKeyboardClick(event) });
+  return true;
 }
