@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BulletList from "./BulletList.vue";
+import BulletListItem from "./BulletListItem.vue";
 import ExternalPolicyLink from "./ExternalPolicyLink.vue";
 import { MAIN_CONTENT_ID } from "../a11y";
 import { GA_MEASUREMENT_ID } from "../analytics/loadGoogleAnalytics";
@@ -132,21 +133,15 @@ const BROWSER_REPORT_DATA_POINTS = [
         <p :class="BODY_TEXT_CLASS" class="mb-4">
           The contact form on the homepage collects what you type into it:
         </p>
-        <ul
-          class="text-fg-muted m-0 mb-4 flex list-none flex-col gap-2 pl-0 text-[15.5px] leading-[1.7]"
-        >
-          <li
+        <BulletList class="mb-4">
+          <BulletListItem
             v-for="field in CONTACT_FORM_FIELDS"
             :key="field.name"
             :data-contact-field="field.name"
-            class="flex gap-3"
           >
-            <span class="text-lime">▸</span>
-            <span>
-              <strong>{{ field.name }}</strong> - {{ field.description }}
-            </span>
-          </li>
-        </ul>
+            <strong>{{ field.name }}</strong> - {{ field.description }}
+          </BulletListItem>
+        </BulletList>
         <p :class="BODY_TEXT_CLASS">
           These are sent only when you submit the form, and we use them to read
           and answer your message. The form also has a hidden field meant to

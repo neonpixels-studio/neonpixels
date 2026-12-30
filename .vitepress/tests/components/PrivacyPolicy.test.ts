@@ -11,7 +11,13 @@ import { MANAGE_CHOICE_LABEL } from "@theme/analytics/analyticsConsent";
 // real <a> that ExternalPolicyLink renders; unstub both so they stay assertable.
 function mountPrivacyPolicy() {
   return shallowMount(PrivacyPolicy, {
-    global: { stubs: { BulletList: false, ExternalPolicyLink: false } },
+    global: {
+      stubs: {
+        BulletList: false,
+        BulletListItem: false,
+        ExternalPolicyLink: false,
+      },
+    },
   });
 }
 
