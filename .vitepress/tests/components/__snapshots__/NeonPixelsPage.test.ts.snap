@@ -29,7 +29,7 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
         <div data-v-aa442b0f="" class="flex flex-wrap gap-[10px]"><a data-v-aa442b0f="" href="#grimicorn" class="pill flex items-center gap-[9px] border px-[15px] py-[9px] text-[12.5px] project-grimicorn-pill"><span data-v-aa442b0f="" class="pill-dot h-[6px] w-[6px] project-grimicorn-pill-dot"></span>grimicorn.dev</a><a data-v-aa442b0f="" href="#farflung" class="pill flex items-center gap-[9px] border px-[15px] py-[9px] text-[12.5px] project-farflung-pill"><span data-v-aa442b0f="" class="pill-dot h-[6px] w-[6px] project-farflung-pill-dot"></span>farflung.io</a><a data-v-aa442b0f="" href="#basin" class="pill flex items-center gap-[9px] border px-[15px] py-[9px] text-[12.5px] project-basin-pill"><span data-v-aa442b0f="" class="pill-dot h-[6px] w-[6px] project-basin-pill-dot"></span>basin.fm</a><a data-v-aa442b0f="" href="#markpost" class="pill flex items-center gap-[9px] border px-[15px] py-[9px] text-[12.5px] project-markpost-pill"><span data-v-aa442b0f="" class="pill-dot h-[6px] w-[6px] project-markpost-pill-dot"></span>markpost.io</a></div>
       </div>
     </section><!-- about -->
-    <section data-v-aa442b0f="" id="about" class="border-border bg-panel relative z-[2] border-t border-b px-10 py-20">
+    <section data-v-aa442b0f="" id="about" tabindex="-1" class="border-border bg-panel relative z-[2] border-t border-b px-10 py-20">
       <div data-v-aa442b0f="" class="mx-auto grid max-w-[1180px] items-start gap-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <div data-v-aa442b0f="" class="flex flex-col gap-[18px]">
           <div data-v-aa442b0f="" class="flex items-center gap-3 text-[11.5px] tracking-[0.24em] text-[#7a7a85] uppercase"><span data-v-aa442b0f="" class="h-px w-[22px] bg-[#7a7a85]"></span> about </div>
@@ -47,14 +47,14 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
         </div>
       </div>
     </section><!-- projects heading -->
-    <div data-v-aa442b0f="" id="projects" class="relative z-[2] mx-auto max-w-[1180px] px-10 pt-16 pb-[34px]">
+    <div data-v-aa442b0f="" id="projects" tabindex="-1" class="relative z-[2] mx-auto max-w-[1180px] px-10 pt-16 pb-[34px]">
       <div data-v-aa442b0f="" class="border-border flex items-baseline justify-between gap-5 border-b pb-4">
         <div data-v-aa442b0f="" class="flex items-center gap-3 text-[11.5px] tracking-[0.24em] text-[#7a7a85] uppercase"><span data-v-aa442b0f="" class="h-px w-[22px] bg-[#7a7a85]"></span> the projects </div><span data-v-aa442b0f="" class="text-fg-faint text-[11px] tracking-[0.1em]">04 / 04</span>
       </div>
     </div>
     <!-- projects: one data-driven section per PROJECTS entry; each keeps its
          bespoke visual in the #visual slot. reverse alternates the layout. -->
-    <section data-v-aa442b0f="" id="grimicorn" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-grimicorn-section">
+    <section data-v-aa442b0f="" id="grimicorn" tabindex="-1" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-grimicorn-section">
       <div class="absolute top-0 right-0 left-0 h-px project-grimicorn-top-line"></div>
       <div class="ambient-decoration pointer-events-none absolute rounded-full blur-[46px] animate-aurora top-[-30%] left-[-6%] h-[520px] w-[520px] project-grimicorn-aurora"></div>
       <div class="relative mx-auto grid max-w-[1180px] items-center gap-14 md:grid-cols-[minmax(0,0.72fr)_minmax(0,1fr)]">
@@ -76,7 +76,7 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
         </div>
       </div>
     </section>
-    <section data-v-aa442b0f="" id="farflung" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-farflung-section">
+    <section data-v-aa442b0f="" id="farflung" tabindex="-1" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-farflung-section">
       <div class="absolute top-0 right-0 left-0 h-px project-farflung-top-line"></div>
       <div class="ambient-decoration pointer-events-none absolute rounded-full blur-[46px] animate-aurora-reverse top-[-26%] right-[-6%] h-[520px] w-[520px] project-farflung-aurora"></div>
       <div class="relative mx-auto grid max-w-[1180px] items-center gap-14 md:grid-cols-[minmax(0,1fr)_minmax(0,0.72fr)]">
@@ -149,7 +149,7 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
         </div>
       </div>
     </section>
-    <section data-v-aa442b0f="" id="basin" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-basin-section">
+    <section data-v-aa442b0f="" id="basin" tabindex="-1" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-basin-section">
       <div class="absolute top-0 right-0 left-0 h-px project-basin-top-line"></div>
       <div class="ambient-decoration pointer-events-none absolute rounded-full blur-[46px] animate-aurora bottom-[-34%] left-[2%] h-[520px] w-[520px] project-basin-aurora"></div>
       <div class="relative mx-auto grid max-w-[1180px] items-center gap-14 md:grid-cols-[minmax(0,0.72fr)_minmax(0,1fr)]">
@@ -167,7 +167,7 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
         </div>
       </div>
     </section>
-    <section data-v-aa442b0f="" id="markpost" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-markpost-section">
+    <section data-v-aa442b0f="" id="markpost" tabindex="-1" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-markpost-section">
       <div class="absolute top-0 right-0 left-0 h-px project-markpost-top-line"></div>
       <div class="ambient-decoration pointer-events-none absolute rounded-full blur-[46px] animate-aurora-reverse top-[-20%] right-0 h-[540px] w-[540px] project-markpost-aurora"></div>
       <div class="relative mx-auto grid max-w-[1180px] items-center gap-14 md:grid-cols-[minmax(0,1fr)_minmax(0,0.72fr)]">
@@ -186,7 +186,7 @@ exports[`NeonPixelsPage > renders correctly 1`] = `
   </main>
   <!-- contact: placed right above the footer, so it's the closing call to
          action after the projects rather than the first thing on the page. -->
-  <div data-v-aa442b0f="" id="contact" class="border-border bg-panel relative z-[2] border-t px-10 py-10">
+  <div data-v-aa442b0f="" id="contact" tabindex="-1" class="border-border bg-panel relative z-[2] border-t px-10 py-10">
     <div class="mx-auto flex max-w-[1180px] flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-14">
       <div class="flex max-w-[360px] flex-col gap-[10px]">
         <!-- A real heading (rather than another styled div, as the other

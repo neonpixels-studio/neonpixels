@@ -587,6 +587,7 @@ test.describe("mobile nav menu", () => {
     await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
     await expect(page).toHaveURL(/#contact$/);
     await expect(page.locator("#contact")).toBeInViewport();
+    await expect(page.locator("#contact")).toBeFocused();
     expect(pageErrors).toEqual([]);
   });
 
@@ -811,5 +812,83 @@ test.describe("footer while the consent prompt is open", () => {
     await consentBanner(page).getByRole("button", { name: "Decline" }).click();
     await expect.poll(() => readReservedSpace(page)).toBe(0);
     expect(cspViolations).toEqual([]);
+  });
+});
+
+test.describe("in-page link focus", () => {
+  const LINKS = [
+    { link: 'nav > a[href="#projects"]', target: "#projects" },
+    { link: 'nav > a[href="#about"]', target: "#about" },
+    { link: 'nav > a[href="#contact"]', target: "#contact" },
+    { link: 'a.pill[href="#basin"]', target: "#basin" },
+  ];
+  // Safari's Tab skips links unless Option is held.
+  const TAB_KEYS: Record<E2eEngine, string> = {
+    chromium: "Tab",
+    webkit: "Alt+Tab",
+    firefox: "Tab",
+  };
+
+  async function gotoHydratedHome(page: Page) {
+    await stubGtag(page);
+    await page.goto("/");
+    await expect(page.locator("form[name='contact']")).toHaveAttribute(
+      "novalidate",
+      "",
+    );
+  }
+
+  // True when focus is on the first control at or after the target, which is
+  // where Tab from the target should land.
+  function isFocusOnNextControl(page: Page, selector: string) {
+    return page.locator(selector).evaluate((target) => {
+      const controls = document.querySelectorAll(
+        "a[href], button, input:not([tabindex='-1'], [type='hidden']), textarea",
+      );
+      const next = [...controls].find(
+        (control) =>
+          target.compareDocumentPosition(control) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      return next === document.activeElement;
+    });
+  }
+
+  function hasFocusRing(page: Page, selector: string) {
+    return page
+      .locator(selector)
+      .evaluate((target) => target.matches(":focus-visible"));
+  }
+
+  for (const { link, target } of LINKS) {
+    test(`a mouse click on ${link} focuses ${target} without a ring`, async ({
+      page,
+      browserName,
+    }) => {
+      await gotoHydratedHome(page);
+
+      await page.locator(link).click();
+
+      await expect(page.locator(target)).toBeFocused();
+      await expect(page.locator(target)).toBeInViewport();
+      expect(await hasFocusRing(page, target)).toBe(false);
+      await page.keyboard.press(TAB_KEYS[browserName]);
+      expect(await isFocusOnNextControl(page, target)).toBe(true);
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+    });
+  }
+
+  test("following a link from the keyboard focuses the target with a ring", async ({
+    page,
+  }) => {
+    await gotoHydratedHome(page);
+
+    await page.locator('nav > a[href="#about"]').press("Enter");
+
+    await expect(page.locator("#about")).toBeFocused();
+    expect(await hasFocusRing(page, "#about")).toBe(true);
+    await expect(page).toHaveURL(/#about$/);
   });
 });

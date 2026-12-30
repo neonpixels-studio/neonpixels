@@ -172,6 +172,7 @@ async function handleSubmit() {
 <template>
   <div
     id="contact"
+    tabindex="-1"
     class="border-border bg-panel relative z-[2] border-t px-10 py-10"
   >
     <div

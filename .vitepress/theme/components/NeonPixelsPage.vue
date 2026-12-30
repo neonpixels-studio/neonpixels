@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BRAND_ACCENTS } from "../brand";
 import { PRIVACY_POLICY_URL } from "../routes";
-import { MAIN_CONTENT_ID } from "../a11y";
+import { MAIN_CONTENT_ID, focusHashTarget } from "../a11y";
 import { PROJECTS } from "../data/projects";
 import {
   basinDotClass,
@@ -206,6 +206,7 @@ const GRIMICORN_TERMINAL = [
               :href="`#${project.id}`"
               class="pill flex items-center gap-[9px] border px-[15px] py-[9px] text-[12.5px]"
               :class="projectStyleClass(project.id, 'pill')"
+              @click="focusHashTarget"
             >
               <span
                 class="pill-dot h-[6px] w-[6px]"
@@ -219,6 +220,7 @@ const GRIMICORN_TERMINAL = [
       <!-- about -->
       <section
         id="about"
+        tabindex="-1"
         class="border-border bg-panel relative z-[2] border-t border-b px-10 py-20"
       >
         <div
@@ -306,6 +308,7 @@ const GRIMICORN_TERMINAL = [
       <!-- projects heading -->
       <div
         id="projects"
+        tabindex="-1"
         class="relative z-[2] mx-auto max-w-[1180px] px-10 pt-16 pb-[34px]"
       >
         <div

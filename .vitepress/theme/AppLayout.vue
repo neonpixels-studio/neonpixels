@@ -4,39 +4,20 @@ import NeonPixelsPage from "./components/NeonPixelsPage.vue";
 import NotFound from "./components/NotFound.vue";
 import PrivacyPolicy from "./components/PrivacyPolicy.vue";
 import ConsentBanner from "./components/ConsentBanner.vue";
-import { MAIN_CONTENT_ID } from "./a11y";
+import { MAIN_CONTENT_ID, focusHashTarget } from "./a11y";
 import { PRIVACY_POLICY_RELATIVE_PATH } from "./routes";
 
 const { page } = useData();
 
-// Hoisted here so the home route and the 404 route share one skip-link
-// implementation instead of each shipping (or forgetting) its own.
-//
-// VitePress's router intercepts same-page hash links (capture phase, preventing
-// the default) and only scrolls — it never moves focus. So a bare
-// href="#main-content" would scroll without focusing <main>, and the next Tab
-// would fall back into the header nav, defeating the bypass. The <main> is
-// rendered by the child view below, not this layout, so resolve it by id and
-// move focus ourselves; focus() also scrolls it into view.
-function skipToContent(event: MouseEvent) {
-  // preventDefault is belt-and-suspenders: VitePress already suppresses the hash
-  // nav at capture phase, but this also covers the non-router test environment.
-  event.preventDefault();
-  const landmark = document.getElementById(MAIN_CONTENT_ID);
-  // Fail loud rather than no-op silently: if a view ever forgets to expose the
-  // shared landmark id, surface it in the console instead of a dead bypass.
-  if (!landmark) {
-    console.warn(`skip link: no #${MAIN_CONTENT_ID} landmark on this route`);
-    return;
-  }
-  landmark.focus();
-}
+// The skip link is hoisted here so the home route and the 404 route share one
+// instead of each shipping (or forgetting) its own. The <main> it targets is
+// rendered by the child view below, not this layout.
 </script>
 
 <template>
   <!-- skip link: first focusable element, visually hidden until focused. Shared
        across both views so bypass-blocks holds on / and on 404 alike. -->
-  <a :href="`#${MAIN_CONTENT_ID}`" class="skip-link" @click="skipToContent">
+  <a :href="`#${MAIN_CONTENT_ID}`" class="skip-link" @click="focusHashTarget">
     Skip to content
   </a>
   <!-- Rendered right after the skip link (not after the page content below)

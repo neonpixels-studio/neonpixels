@@ -46,7 +46,7 @@ const PAGE_PATH = path.resolve(
 // AppLayout is a multi-root (fragment) component and several tests attach it to
 // document.body to exercise real focus/Tab order. Unmount every wrapper and
 // scrub the body + shared page state between tests so an attached tree from one
-// case can't leak a stale #main-content into the next (skipToContent resolves
+// case can't leak a stale #main-content into the next (focusHashTarget resolves
 // the landmark document-wide by id).
 enableAutoUnmount(afterEach);
 // Reset in beforeEach so it's order-independent: an afterEach scrub races the
