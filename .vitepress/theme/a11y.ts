@@ -16,7 +16,8 @@ function isKeyboardClick(event: MouseEvent) {
 // whose target has tabindex="-1". preventScroll leaves all scrolling to the
 // router, which honours smooth scrolling and reduced motion. The ring is asked
 // for only on keyboard activation: left to its own heuristic, Safari rings the
-// target after a mouse click on a header link. Returns whether focus moved.
+// target after a mouse click on a header link. Returns false only when the click
+// opens the link elsewhere.
 export function focusHashTarget(event: MouseEvent) {
   // A modified or non-primary click opens the link elsewhere, so focus stays.
   if (
@@ -33,7 +34,7 @@ export function focusHashTarget(event: MouseEvent) {
   // Fail loud: a link whose target is missing should show up in the console.
   if (!target) {
     console.warn(`hash link: no ${hash} target on this route`);
-    return false;
+    return true;
   }
   target.focus({ preventScroll: true, focusVisible: isKeyboardClick(event) });
   return true;

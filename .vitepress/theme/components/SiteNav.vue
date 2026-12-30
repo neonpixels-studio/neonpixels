@@ -30,8 +30,8 @@ function closeMenu() {
   isMenuOpen.value = false;
 }
 
-// Closing the menu removes the clicked link, so it only closes once focus has
-// moved off it. A link opened elsewhere leaves the menu as it was.
+// Closing the menu removes the clicked link, so focus moves off it first. A link
+// opened elsewhere leaves the menu as it was, keeping focus on the link.
 function followMenuLink(event: MouseEvent) {
   if (!focusHashTarget(event)) {
     return;

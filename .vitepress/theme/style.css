@@ -331,6 +331,6 @@ body {
 
 /* In-page link targets span the page and sit against each other, so a ring
    drawn outside them would be off-screen or painted over. Draw it inside. */
-:where(section, div)[tabindex="-1"]:focus-visible {
+:where(main, section, div)[tabindex="-1"]:focus-visible {
   outline-offset: -4px;
 }

@@ -865,6 +865,27 @@ test.describe("in-page link focus", () => {
     });
   }
 
+  test("the skip link scrolls to and focuses the main content", async ({
+    page,
+  }) => {
+    const pageErrors = await gotoHydratedHome(page);
+    const readScrollPosition = () => page.evaluate(() => window.scrollY);
+    await page.evaluate(() =>
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "instant",
+      }),
+    );
+    const startPosition = await readScrollPosition();
+
+    await page.locator("a.skip-link").press("Enter");
+
+    await expect(page.locator("#main-content")).toBeFocused();
+    expect(await hasFocusRing(page, "#main-content")).toBe(true);
+    await expect.poll(readScrollPosition).toBeLessThan(startPosition / 2);
+    expect(pageErrors).toEqual([]);
+  });
+
   test("following a link from the keyboard focuses the target with a ring", async ({
     page,
   }) => {

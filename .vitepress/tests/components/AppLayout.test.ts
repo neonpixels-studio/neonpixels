@@ -177,7 +177,7 @@ describe("AppLayout", () => {
       const main = wrapper.get("main");
       expect(main.attributes("id")).toBe(MAIN_CONTENT_ID);
       // <main> is not natively focusable — without tabindex="-1" the view sets,
-      // landmark.focus() is a no-op in a real browser (happy-dom focuses it
+      // the focus() call is a no-op in a real browser (happy-dom focuses it
       // regardless, so pin the attribute here or the bypass silently dies).
       expect(main.attributes("tabindex")).toBe("-1");
       await wrapper.get("a.skip-link").trigger("click");
