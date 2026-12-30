@@ -40,10 +40,11 @@ export const PAGE_LAST_MODIFIED: PageLastModified[] = [
   },
   {
     urlPath: "privacy",
-    lastmod: "2026-12-13",
+    lastmod: "2026-12-30",
     sources: [
       "privacy.md",
       ".vitepress/theme/components/PrivacyPolicy.vue",
+      ".vitepress/theme/components/BulletList.vue",
       ".vitepress/theme/components/ExternalPolicyLink.vue",
       ".vitepress/theme/data/projects.ts",
       ".vitepress/theme/data/contact.ts",
@@ -51,7 +52,7 @@ export const PAGE_LAST_MODIFIED: PageLastModified[] = [
       ".vitepress/theme/analytics/loadGoogleAnalytics.ts",
     ],
     sourcesHash:
-      "553d421535904d4ebda925bef034377adf9f2ad4f9436513ab33e8e2089c439b",
+      "f1d2666152fccf52019eb01cdb4df23e56b420828ec0e23015b9d6124352f3c4",
   },
 ];
 
