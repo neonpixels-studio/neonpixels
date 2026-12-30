@@ -7,17 +7,17 @@ import { GA_MEASUREMENT_ID } from "@theme/analytics/loadGoogleAnalytics";
 import { STUDIO_EMAIL, STUDIO_MAILTO } from "@theme/data/contact";
 import { MANAGE_CHOICE_LABEL } from "@theme/analytics/analyticsConsent";
 
-// shallowMount stubs child components, which would hide the real <a> that
-// ExternalPolicyLink renders; unstub it so the policy links stay assertable.
-function mountWithPolicyLinks() {
+// shallowMount stubs child components, which would hide the list text and the
+// real <a> that ExternalPolicyLink renders; unstub both so they stay assertable.
+function mountPrivacyPolicy() {
   return shallowMount(PrivacyPolicy, {
-    global: { stubs: { ExternalPolicyLink: false } },
+    global: { stubs: { BulletList: false, ExternalPolicyLink: false } },
   });
 }
 
 describe("PrivacyPolicy", () => {
   it("renders correctly", () => {
-    const wrapper = mountWithPolicyLinks();
+    const wrapper = mountPrivacyPolicy();
     expect(wrapper.html()).toMatchSnapshot();
     wrapper.unmount();
   });
@@ -25,7 +25,7 @@ describe("PrivacyPolicy", () => {
   it("exposes a single main landmark for the skip link to target", () => {
     // Same bypass-blocks contract as the homepage and 404 views (WCAG 2.4.1):
     // exactly one <main>, carrying the shared content id and tabindex="-1".
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountPrivacyPolicy();
     const landmarks = wrapper.findAll("main");
     expect(landmarks).toHaveLength(1);
     expect(landmarks[0].attributes("id")).toBe(MAIN_CONTENT_ID);
@@ -34,7 +34,7 @@ describe("PrivacyPolicy", () => {
   });
 
   it("renders the privacy policy heading", () => {
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountPrivacyPolicy();
     expect(wrapper.find("h1").text()).toBe("Privacy Policy");
     wrapper.unmount();
   });
@@ -44,7 +44,7 @@ describe("PrivacyPolicy", () => {
     // tweaks don't need to touch this test - but the acceptance criteria this
     // page exists to satisfy (issue #149) is that it actually says these
     // things, not merely that a page exists.
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountPrivacyPolicy();
     const text = wrapper.text();
     expect(text).toContain("Google Analytics");
     expect(text).toContain("Pageviews");
@@ -59,7 +59,7 @@ describe("PrivacyPolicy", () => {
     // clearGoogleAnalyticsCookies() already knows _ga/_ga_* exist (it clears
     // them on decline) - this page must actually disclose them too, not just
     // the pageview/event data GA4 sends over the wire.
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountPrivacyPolicy();
     const text = wrapper.text();
     expect(text).toContain("_ga");
     expect(text).toMatch(/2 years/);
@@ -71,13 +71,13 @@ describe("PrivacyPolicy", () => {
     // visitor to look for a control by name, so it must read the same
     // MANAGE_CHOICE_LABEL ConsentBanner.vue's button actually renders, not an
     // independently hand-typed copy the two could drift apart from.
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountPrivacyPolicy();
     expect(wrapper.text()).toContain(MANAGE_CHOICE_LABEL);
     wrapper.unmount();
   });
 
   it("links out to Google's own privacy policy safely in a new tab", () => {
-    const wrapper = mountWithPolicyLinks();
+    const wrapper = mountPrivacyPolicy();
     const googleLink = wrapper.find(
       'a[href="https://policies.google.com/privacy"]',
     );
@@ -90,7 +90,7 @@ describe("PrivacyPolicy", () => {
   });
 
   it("discloses Sentry error reporting and what a report contains", () => {
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountPrivacyPolicy();
     const text = wrapper.text();
     expect(text).toContain("Error reporting");
     expect(text).toContain("Sentry");
@@ -99,8 +99,37 @@ describe("PrivacyPolicy", () => {
     wrapper.unmount();
   });
 
+  it("discloses the reports the browser sends for blocked content", () => {
+    const wrapper = mountPrivacyPolicy();
+    const text = wrapper.find("[data-browser-reports]").text();
+    expect(text).toMatch(/browser itself sends a report to Sentry/);
+    expect(text).toContain("Content-Security-Policy");
+    expect(text).toMatch(/page where it happened/);
+    expect(text).toMatch(/page you came from/);
+    expect(text).toMatch(/What was blocked/);
+    expect(text).toMatch(/Which rule blocked it/);
+    expect(text).toMatch(/full text of the policy/);
+    expect(text).toMatch(/line and column/);
+    expect(text).toMatch(/user agent/);
+    expect(text).toMatch(/query strings are not removed/);
+    expect(text).toMatch(/IP address/);
+    expect(text).toMatch(/no cookies/);
+    wrapper.unmount();
+  });
+
+  it("limits the no-error and scrubbing claims to error reporting", () => {
+    const wrapper = mountPrivacyPolicy();
+    const text = wrapper.text().replace(/\s+/g, " ");
+    expect(text).not.toContain("Nothing is sent when no error happens");
+    expect(text).not.toContain("scrubbed from a report");
+    expect(text).toContain("this site's error reporting code sends nothing");
+    expect(text).toContain("scrubbed from an error report");
+    expect(text).toContain("scrubbing described above does not apply");
+    wrapper.unmount();
+  });
+
   it("links out to Sentry's privacy policy safely in a new tab", () => {
-    const wrapper = mountWithPolicyLinks();
+    const wrapper = mountPrivacyPolicy();
     const sentryLink = wrapper.find('a[href="https://sentry.io/privacy/"]');
     expect(sentryLink.exists()).toBe(true);
     expect(sentryLink.attributes("target")).toBe("_blank");
@@ -111,7 +140,7 @@ describe("PrivacyPolicy", () => {
   });
 
   it("links back to the homepage", () => {
-    const wrapper = shallowMount(PrivacyPolicy);
+    const wrapper = mountPrivacyPolicy();
     const homeLinks = wrapper.findAll('a[href="/"]');
     expect(homeLinks.length).toBeGreaterThan(0);
     wrapper.unmount();
@@ -134,7 +163,7 @@ describe("PrivacyPolicy", () => {
     }
 
     it("no longer claims nothing can be typed on the site", () => {
-      const wrapper = shallowMount(PrivacyPolicy);
+      const wrapper = mountPrivacyPolicy();
       const text = wrapper.text();
       expect(text).not.toMatch(/nowhere on this site to type anything/i);
       expect(text).not.toMatch(/don't collect names/i);
@@ -143,7 +172,7 @@ describe("PrivacyPolicy", () => {
     });
 
     it("lists exactly the fields the contact form sends", () => {
-      const wrapper = shallowMount(PrivacyPolicy);
+      const wrapper = mountPrivacyPolicy();
       const disclosed = wrapper
         .findAll("[data-contact-field]")
         .map((item) => item.attributes("data-contact-field"));
@@ -154,7 +183,7 @@ describe("PrivacyPolicy", () => {
     });
 
     it("names Netlify as the processor, linked like the others", () => {
-      const wrapper = mountWithPolicyLinks();
+      const wrapper = mountPrivacyPolicy();
       const netlifyLink = wrapper.find(
         'a[href="https://www.netlify.com/privacy/"]',
       );
@@ -168,13 +197,13 @@ describe("PrivacyPolicy", () => {
     });
 
     it("says the consent banner does not affect the form", () => {
-      const wrapper = shallowMount(PrivacyPolicy);
+      const wrapper = mountPrivacyPolicy();
       expect(wrapper.text()).toMatch(/banner has no effect on the form/i);
       wrapper.unmount();
     });
 
     it("lists the extra data Netlify stores with each submission", () => {
-      const wrapper = shallowMount(PrivacyPolicy);
+      const wrapper = mountPrivacyPolicy();
       const disclosure = wrapper.find("[data-netlify-data]");
       expect(disclosure.exists()).toBe(true);
       const text = disclosure.text();
@@ -187,7 +216,7 @@ describe("PrivacyPolicy", () => {
     });
 
     it("says submissions are kept until deletion is requested, with no time limit", () => {
-      const wrapper = shallowMount(PrivacyPolicy);
+      const wrapper = mountPrivacyPolicy();
       const retention = wrapper.find("[data-contact-retention]");
       expect(retention.exists()).toBe(true);
       expect(retention.text()).toContain(
@@ -200,7 +229,7 @@ describe("PrivacyPolicy", () => {
     });
 
     it("links the deletion request to the shared studio address", () => {
-      const wrapper = shallowMount(PrivacyPolicy);
+      const wrapper = mountPrivacyPolicy();
       const link = wrapper.find(`[data-contact-retention] a`);
       expect(link.attributes("href")).toBe(STUDIO_MAILTO);
       expect(link.text()).toBe(STUDIO_EMAIL);
