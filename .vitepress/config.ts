@@ -123,8 +123,16 @@ export default defineConfig({
   // transition reset) on every start, which the enforced Content-Security-Policy
   // blocks: no hash can cover it because it is created after the page is hashed.
   appearance: false,
-  // Repo docs, scratch files and the original design export are not site routes.
-  srcExclude: ["README.md", "_claude-*.md", "_scratch.md", "export/**"],
+  // Repo docs, scratch files, the original design export and Playwright output
+  // are not site routes.
+  srcExclude: [
+    "README.md",
+    "_claude-*.md",
+    "_scratch.md",
+    "export/**",
+    "test-results/**",
+    "playwright-report/**",
+  ],
   sitemap: {
     hostname: SITE_URL,
     transformItems: (items) => addPageLastModified(items),

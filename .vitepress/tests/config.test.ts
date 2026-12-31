@@ -18,6 +18,8 @@ import { resolveCopyrightYear } from "../copyrightYear";
 import { sourceMapModeFor } from "../sentry-build";
 import { PROJECTS } from "@theme/data/projects";
 import { buildGeneratedCss } from "@theme/generatedStyles";
+import { createLogger } from "vite";
+import { resolvePages } from "vitepress";
 import type { HeadConfig, SiteConfig } from "vitepress";
 
 const PUBLIC_DIR = resolve(process.cwd(), "public");
@@ -633,5 +635,37 @@ describe("Footer copyright year wiring", () => {
     expect(config.vite?.define?.["import.meta.env.VITE_COPYRIGHT_YEAR"]).toBe(
       JSON.stringify(resolveCopyrightYear(new Date())),
     );
+  });
+});
+
+describe("Playwright output is not part of the site source", () => {
+  const SITE_PAGE = "index.md";
+  // Both sit where a failed local run writes them, one of them nested.
+  const PLAYWRIGHT_MARKDOWN = [
+    "test-results/contact-form-chromium/error-context.md",
+    "playwright-report/data/summary.md",
+  ];
+  let sourceDir: string;
+
+  beforeEach(() => {
+    sourceDir = mkdtempSync(join(tmpdir(), "neonpixels-srcexclude-"));
+    [SITE_PAGE, ...PLAYWRIGHT_MARKDOWN].forEach((file) => {
+      mkdirSync(dirname(join(sourceDir, file)), { recursive: true });
+      writeFileSync(join(sourceDir, file), "# Page\n");
+    });
+  });
+
+  afterEach(() => {
+    rmSync(sourceDir, { recursive: true, force: true });
+  });
+
+  // VitePress builds pages, and so sitemap entries, only from this list.
+  it("builds no page from Markdown under test-results/ or playwright-report/", async () => {
+    const { pages } = await resolvePages(
+      sourceDir,
+      { srcExclude: config.srcExclude },
+      createLogger("silent"),
+    );
+    expect(pages).toEqual([SITE_PAGE]);
   });
 });
