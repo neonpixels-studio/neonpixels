@@ -18,6 +18,7 @@ import { resolveCopyrightYear } from "../copyrightYear";
 import { sourceMapModeFor } from "../sentry-build";
 import { PROJECTS } from "@theme/data/projects";
 import { buildGeneratedCss } from "@theme/generatedStyles";
+import { createLogger } from "vite";
 import { resolvePages } from "vitepress";
 import type { HeadConfig, SiteConfig } from "vitepress";
 
@@ -663,7 +664,7 @@ describe("Playwright output is not part of the site source", () => {
     const { pages } = await resolvePages(
       sourceDir,
       { srcExclude: config.srcExclude },
-      console,
+      createLogger("silent"),
     );
     expect(pages).toEqual([SITE_PAGE]);
   });
