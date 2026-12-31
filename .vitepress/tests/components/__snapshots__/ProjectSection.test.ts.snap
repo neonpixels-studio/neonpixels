@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`ProjectSection > renders correctly 1`] = `
-"<section id="grimicorn" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-grimicorn-section">
+"<section id="grimicorn" tabindex="-1" class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px] project-grimicorn-section">
   <div class="absolute top-0 right-0 left-0 h-px project-grimicorn-top-line"></div>
   <div class="ambient-decoration pointer-events-none absolute rounded-full blur-[46px] animate-aurora top-[-30%] left-[-6%] h-[520px] w-[520px] project-grimicorn-aurora"></div>
   <div class="relative mx-auto grid max-w-[1180px] items-center gap-14 md:grid-cols-[minmax(0,0.72fr)_minmax(0,1fr)]">

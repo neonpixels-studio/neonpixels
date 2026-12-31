@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { PROJECTS } from "../data/projects";
+import { focusHashTarget } from "../a11y";
 
 const NAV_LINKS = [
   { href: "#projects", label: "projects" },
@@ -27,6 +28,15 @@ function toggleMenu() {
 
 function closeMenu() {
   isMenuOpen.value = false;
+}
+
+// Closing the menu removes the clicked link, so focus moves off it first. A link
+// opened elsewhere leaves the menu as it was, keeping focus on the link.
+function followMenuLink(event: MouseEvent) {
+  if (!focusHashTarget(event)) {
+    return;
+  }
+  closeMenu();
 }
 
 function closeMenuOnEscape(event: KeyboardEvent) {
@@ -83,6 +93,7 @@ onBeforeUnmount(() => {
       :key="link.href"
       :href="link.href"
       class="nav-link text-fg-subtle hidden md:inline"
+      @click="focusHashTarget"
       >{{ link.label }}</a
     >
     <span class="text-lime hidden items-center gap-[7px] md:flex">
@@ -112,7 +123,7 @@ onBeforeUnmount(() => {
           <a
             :href="link.href"
             class="nav-link text-fg-subtle block py-3 text-[14px]"
-            @click="closeMenu"
+            @click="followMenuLink"
             >{{ link.label }}</a
           >
         </li>

@@ -19,6 +19,7 @@ const gridColumns = computed(() => {
 <template>
   <section
     :id="project.id"
+    tabindex="-1"
     class="border-border relative z-[2] overflow-hidden border-t px-10 py-[76px]"
     :class="projectStyleClass(project.id, 'section')"
   >

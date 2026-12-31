@@ -97,6 +97,30 @@ function footerPrivacyLink(page: Page) {
     .getByRole("link", { name: "privacy policy" });
 }
 
+// novalidate is only set after hydration. The whole page is one Vue app, so
+// this also means the nav and pill handlers are live.
+async function expectHydrated(page: Page) {
+  await expect(page.locator("form[name='contact']")).toHaveAttribute(
+    "novalidate",
+    "",
+  );
+}
+
+async function gotoHydratedHome(page: Page) {
+  const pageErrors = trackPageErrors(page);
+  await stubGtag(page);
+  await page.goto("/");
+  await expectHydrated(page);
+  return pageErrors;
+}
+
+// WebKit on macOS only tabs to links with Option held.
+function tabKeyFor(browserName: string) {
+  return browserName === "webkit" && process.platform === "darwin"
+    ? "Alt+Tab"
+    : "Tab";
+}
+
 test("serves the production CSP header", async ({ page }) => {
   const response = await page.goto("/");
   const csp = response?.headers()["content-security-policy"] ?? "";
@@ -175,11 +199,8 @@ test("the footer privacy link shows under a browser privacy signal", async ({
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
   });
   await page.goto("/");
-  // novalidate is only set after hydration, when the banner would have shown.
-  await expect(page.locator("form[name='contact']")).toHaveAttribute(
-    "novalidate",
-    "",
-  );
+  // The banner would have shown by the time the app has hydrated.
+  await expectHydrated(page);
   await expect(consentBanner(page)).toBeHidden();
   await expect(footerPrivacyLink(page)).toBeVisible();
 });
@@ -249,9 +270,8 @@ test.describe("contact form", () => {
     const formPosts = await interceptFormPosts(page);
 
     await page.goto("/");
+    await expectHydrated(page);
     const form = page.locator("form[name='contact']");
-    // novalidate is only set after hydration, so this proves Vue hydrated.
-    await expect(form).toHaveAttribute("novalidate", "");
 
     const startUrl = page.url();
     await form.getByRole("button", { name: "send message" }).click();
@@ -282,8 +302,8 @@ test.describe("contact form", () => {
     const formPosts = await interceptFormPosts(page);
 
     await page.goto("/");
+    await expectHydrated(page);
     const form = page.locator("form[name='contact']");
-    await expect(form).toHaveAttribute("novalidate", "");
     await page.locator("#contact-email").fill("dev@example.com");
     await page.locator("#contact-message").fill("Hello from the smoke test");
     await form.getByRole("button", { name: "send message" }).click();
@@ -309,8 +329,8 @@ test.describe("contact form server error", () => {
     const formPosts = await interceptFormPosts(page, response);
 
     await page.goto("/");
+    await expectHydrated(page);
     const form = page.locator("form[name='contact']");
-    await expect(form).toHaveAttribute("novalidate", "");
     await page.locator("#contact-email").fill("dev@example.com");
     await page.locator("#contact-message").fill("Hello from the smoke test");
     await form.getByRole("button", { name: "send message" }).click();
@@ -532,19 +552,6 @@ test.describe("mobile nav menu", () => {
     await expect(mobileMenu(page)).toBeHidden();
   }
 
-  async function gotoHydratedHome(page: Page) {
-    const pageErrors = trackPageErrors(page);
-    await stubGtag(page);
-    await page.goto("/");
-    // The nav and the form share one Vue app, and novalidate is only set
-    // after hydration, so the menu handlers are live.
-    await expect(page.locator("form[name='contact']")).toHaveAttribute(
-      "novalidate",
-      "",
-    );
-    return pageErrors;
-  }
-
   test("toggle opens and closes the menu, showing menu links and hiding desktop links", async ({
     page,
   }) => {
@@ -587,6 +594,7 @@ test.describe("mobile nav menu", () => {
     await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
     await expect(page).toHaveURL(/#contact$/);
     await expect(page.locator("#contact")).toBeInViewport();
+    await expect(page.locator("#contact")).toBeFocused();
     expect(pageErrors).toEqual([]);
   });
 
@@ -658,13 +666,6 @@ test.describe("footer while the consent prompt is open", () => {
 
   // Instant scrolling, so positions can be read as soon as a scroll is made.
   test.use({ contextOptions: { reducedMotion: "reduce" } });
-
-  // WebKit on macOS only tabs to links with Option held.
-  function tabKeyFor(browserName: string) {
-    return browserName === "webkit" && process.platform === "darwin"
-      ? "Alt+Tab"
-      : "Tab";
-  }
 
   function footerLinks(page: Page) {
     return page.getByRole("contentinfo").getByRole("link");
@@ -811,5 +812,91 @@ test.describe("footer while the consent prompt is open", () => {
     await consentBanner(page).getByRole("button", { name: "Decline" }).click();
     await expect.poll(() => readReservedSpace(page)).toBe(0);
     expect(cspViolations).toEqual([]);
+  });
+});
+
+test.describe("in-page link focus", () => {
+  const LINKS = [
+    { link: 'nav > a[href="#projects"]', target: "#projects" },
+    { link: 'nav > a[href="#about"]', target: "#about" },
+    { link: 'nav > a[href="#contact"]', target: "#contact" },
+    { link: 'a.pill[href="#basin"]', target: "#basin" },
+  ];
+  // True when focus is on the first control at or after the target, which is
+  // where Tab from the target should land.
+  function isFocusOnNextControl(page: Page, selector: string) {
+    return page.locator(selector).evaluate((target) => {
+      const controls = document.querySelectorAll(
+        "a[href], button, input:not([tabindex='-1'], [type='hidden']), textarea",
+      );
+      const next = [...controls].find(
+        (control) =>
+          target.compareDocumentPosition(control) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      return next === document.activeElement;
+    });
+  }
+
+  function hasFocusRing(page: Page, selector: string) {
+    return page
+      .locator(selector)
+      .evaluate((target) => target.matches(":focus-visible"));
+  }
+
+  for (const { link, target } of LINKS) {
+    test(`a mouse click on ${link} focuses ${target} without a ring`, async ({
+      page,
+      browserName,
+    }) => {
+      const pageErrors = await gotoHydratedHome(page);
+
+      await page.locator(link).click();
+
+      await expect(page.locator(target)).toBeFocused();
+      await expect(page.locator(target)).toBeInViewport();
+      expect(await hasFocusRing(page, target)).toBe(false);
+      await page.keyboard.press(tabKeyFor(browserName));
+      expect(await isFocusOnNextControl(page, target)).toBe(true);
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+
+  test("the skip link scrolls to and focuses the main content", async ({
+    page,
+  }) => {
+    const pageErrors = await gotoHydratedHome(page);
+    const readScrollPosition = () => page.evaluate(() => window.scrollY);
+    await page.evaluate(() =>
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "instant",
+      }),
+    );
+    const startPosition = await readScrollPosition();
+
+    await page.locator("a.skip-link").press("Enter");
+
+    await expect(page.locator("#main-content")).toBeFocused();
+    expect(await hasFocusRing(page, "#main-content")).toBe(true);
+    await expect.poll(readScrollPosition).toBeLessThan(startPosition / 2);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("following a link from the keyboard focuses the target with a ring", async ({
+    page,
+  }) => {
+    const pageErrors = await gotoHydratedHome(page);
+
+    await page.locator('nav > a[href="#about"]').press("Enter");
+
+    await expect(page.locator("#about")).toBeFocused();
+    expect(await hasFocusRing(page, "#about")).toBe(true);
+    await expect(page.locator("#about")).toHaveCSS("outline-offset", "-4px");
+    await expect(page).toHaveURL(/#about$/);
+    expect(pageErrors).toEqual([]);
   });
 });
