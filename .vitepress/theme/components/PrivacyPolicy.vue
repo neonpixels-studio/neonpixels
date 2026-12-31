@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BulletList from "./BulletList.vue";
+import BulletListItem from "./BulletListItem.vue";
 import ExternalPolicyLink from "./ExternalPolicyLink.vue";
 import { MAIN_CONTENT_ID } from "../a11y";
 import { GA_MEASUREMENT_ID } from "../analytics/loadGoogleAnalytics";
@@ -23,7 +25,7 @@ const PROJECT_HOSTNAMES = PROJECTS.map(
 ).join(", ");
 
 // What GA4 actually records once a visitor accepts the banner. Kept as data
-// (rendered via v-for below) rather than three hand-written <li> blocks so a
+// (rendered by BulletList below) rather than three hand-written <li> blocks so a
 // future addition — e.g. a CTA-click event — is a one-line array edit, not a
 // fourth copy-pasted list item.
 const COLLECTED_DATA_POINTS = [
@@ -59,6 +61,17 @@ const ERROR_REPORT_DATA_POINTS = [
   "The error message and a stack trace showing which of this site's scripts failed.",
   "The page address where it happened, with any query string and fragment removed, and the browser's name and version.",
   "A short trail of recent activity leading up to the error: clicks, page navigations, console messages, and the addresses of network requests the page made.",
+];
+
+// What the browser's own CSP violation report carries (report-uri and report-to
+// in .vitepress/csp; fields are defined by the CSP and Reporting API specs). The
+// policy has no 'report-sample', so no code excerpt is sent.
+const BROWSER_REPORT_DATA_POINTS = [
+  "The address of the page where it happened, and of the page you came from if the browser has it.",
+  "What was blocked: the address of the resource, or a word such as inline when it had no address.",
+  "Which rule blocked it, the full text of the policy, that the policy was being enforced, and the page's HTTP status code.",
+  "When the browser can tell, the file that triggered it, with the line and column.",
+  "Your browser's user agent, which names the browser, its version and usually your operating system.",
 ];
 </script>
 
@@ -112,18 +125,7 @@ const ERROR_REPORT_DATA_POINTS = [
           If you accept the analytics banner, this site loads Google Analytics 4
           (GA4), which records:
         </p>
-        <ul
-          class="text-fg-muted m-0 mb-2 flex list-none flex-col gap-2 pl-0 text-[15.5px] leading-[1.7]"
-        >
-          <li
-            v-for="dataPoint in COLLECTED_DATA_POINTS"
-            :key="dataPoint"
-            class="flex gap-3"
-          >
-            <span class="text-lime">▸</span>
-            <span>{{ dataPoint }}</span>
-          </li>
-        </ul>
+        <BulletList :items="COLLECTED_DATA_POINTS" class="mb-2" />
       </section>
 
       <section class="mb-10" data-section="contact-form">
@@ -131,21 +133,15 @@ const ERROR_REPORT_DATA_POINTS = [
         <p :class="BODY_TEXT_CLASS" class="mb-4">
           The contact form on the homepage collects what you type into it:
         </p>
-        <ul
-          class="text-fg-muted m-0 mb-4 flex list-none flex-col gap-2 pl-0 text-[15.5px] leading-[1.7]"
-        >
-          <li
+        <BulletList class="mb-4">
+          <BulletListItem
             v-for="field in CONTACT_FORM_FIELDS"
             :key="field.name"
             :data-contact-field="field.name"
-            class="flex gap-3"
           >
-            <span class="text-lime">▸</span>
-            <span>
-              <strong>{{ field.name }}</strong> - {{ field.description }}
-            </span>
-          </li>
-        </ul>
+            <strong>{{ field.name }}</strong> - {{ field.description }}
+          </BulletListItem>
+        </BulletList>
         <p :class="BODY_TEXT_CLASS">
           These are sent only when you submit the form, and we use them to read
           and answer your message. The form also has a hidden field meant to
@@ -164,28 +160,36 @@ const ERROR_REPORT_DATA_POINTS = [
         <p :class="BODY_TEXT_CLASS" class="mb-4">
           When a script on this site crashes in your browser, the error is
           reported to Sentry so we can fix it. This does not depend on the
-          analytics banner. It sends only an error report, which contains:
+          analytics banner. An error report contains:
         </p>
-        <ul
-          class="text-fg-muted m-0 mb-2 flex list-none flex-col gap-2 pl-0 text-[15.5px] leading-[1.7]"
-        >
-          <li
-            v-for="dataPoint in ERROR_REPORT_DATA_POINTS"
-            :key="dataPoint"
-            class="flex gap-3"
-          >
-            <span class="text-lime">▸</span>
-            <span>{{ dataPoint }}</span>
-          </li>
-        </ul>
+        <BulletList :items="ERROR_REPORT_DATA_POINTS" class="mb-2" />
         <p :class="BODY_TEXT_CLASS">
-          Nothing is sent when no error happens. Error reporting sets no
-          cookies, sends no user information, and records no sessions or screen
-          replays. Like any request, a report reaches Sentry's servers with your
-          IP address, but we don't ask Sentry to record it. Emails, tokens and
-          similar values are scrubbed from a report before it leaves your
-          browser.
+          When no script crashes, this site's error reporting code sends
+          nothing. Error reporting sets no cookies, sends no user information,
+          and records no sessions or screen replays. Like any request, a report
+          reaches Sentry's servers with your IP address, but we don't ask Sentry
+          to record it. Emails, tokens and similar values are scrubbed from an
+          error report before it leaves your browser.
         </p>
+        <div data-browser-reports>
+          <p :class="BODY_TEXT_CLASS" class="mt-4 mb-4">
+            Separately, when your browser blocks something under this site's
+            Content-Security-Policy (the rules for what a page may load or run),
+            the browser itself sends a report to Sentry, even if no script
+            crashed. This does not depend on the analytics banner either. That
+            report contains:
+          </p>
+          <BulletList :items="BROWSER_REPORT_DATA_POINTS" class="mb-2" />
+          <p :class="BODY_TEXT_CLASS">
+            Because the browser sends these itself, the scrubbing described
+            above does not apply to them, and query strings are not removed from
+            the addresses they hold. The browser does remove fragments, user
+            names and passwords from web addresses, and cuts other kinds of
+            address down to their type, such as data. Like any request, the
+            report reaches Sentry's servers with your IP address. The browser
+            sends no cookies with it.
+          </p>
+        </div>
       </section>
 
       <section class="mb-10">
@@ -193,11 +197,12 @@ const ERROR_REPORT_DATA_POINTS = [
         <p :class="BODY_TEXT_CLASS">
           Analytics tells us which pages get read and which of the
           {{ PROJECT_COUNT }} project links get clicked, so we have a rough
-          sense of what's worth spending more time on. Error reports tell us
-          what is broken so we can fix it. The contact form lets you reach us,
-          and what you send through it is used only to read and answer your
-          message. Nothing collected here is used to advertise to you, build a
-          profile of you, or follow you across other sites.
+          sense of what's worth spending more time on. Error reports and the
+          browser's blocked-content reports tell us what is broken so we can fix
+          it. The contact form lets you reach us, and what you send through it
+          is used only to read and answer your message. Nothing collected here
+          is used to advertise to you, build a profile of you, or follow you
+          across other sites.
         </p>
       </section>
 
@@ -210,8 +215,8 @@ const ERROR_REPORT_DATA_POINTS = [
           property itself, not something this codebase controls. The _ga and
           _ga_* cookies mentioned above expire on their own after about 2 years,
           or are cleared immediately if you decline via the consent banner.
-          Error reports are kept by Sentry for a limited time under its own
-          retention settings.
+          Error reports and the browser's blocked-content reports are kept by
+          Sentry for a limited time under its own retention settings.
         </p>
         <p :class="BODY_TEXT_CLASS" class="mt-4" data-contact-retention>
           Contact form submissions are kept until you ask us to delete them. To
@@ -232,7 +237,8 @@ const ERROR_REPORT_DATA_POINTS = [
           receives and stores them through Netlify Forms, as described in
           <ExternalPolicyLink href="https://www.netlify.com/privacy/"
             >Netlify's Privacy Policy</ExternalPolicyLink
-          >. Error reports go to Sentry, who processes them as described in
+          >. Error reports and the browser's blocked-content reports go to
+          Sentry, who processes them as described in
           <ExternalPolicyLink href="https://sentry.io/privacy/"
             >Sentry's Privacy Policy</ExternalPolicyLink
           >. This site has no other analytics, advertising, or tracking service
@@ -248,9 +254,10 @@ const ERROR_REPORT_DATA_POINTS = [
           change your mind at any time using the "{{ MANAGE_CHOICE_LABEL }}"
           control that stays on-screen once you've decided. If your browser
           sends a Do Not Track or Global Privacy Control signal, analytics never
-          loads at all and you're never asked. Error reporting does not depend
-          on this choice, and neither does the contact form: nothing is sent
-          through the form unless you fill it in and submit it.
+          loads at all and you're never asked. Error reporting and the browser's
+          blocked-content reports do not depend on this choice, and neither does
+          the contact form: nothing is sent through the form unless you fill it
+          in and submit it.
         </p>
         <p class="text-fg-dim m-0 text-[13px] leading-[1.7]">
           GA4 measurement ID: {{ GA_MEASUREMENT_ID }}

@@ -86,6 +86,13 @@ describe("writeSiteHeaders", () => {
     },
   );
 
+  // PrivacyPolicy.vue lists what a violation report holds and names no code
+  // excerpt; 'report-sample' would add one, so the page would need updating.
+  it("asks the browser for no code sample in violation reports", async () => {
+    const { headersFile } = await build();
+    expect(headersFile).not.toContain("report-sample");
+  });
+
   it("puts the extra header lines in the same /* block as the policy", async () => {
     const { headersFile } = await build({ extraHeaderLines: [NOINDEX_LINE] });
     const blocks = headersFile
